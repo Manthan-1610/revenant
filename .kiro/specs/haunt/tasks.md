@@ -32,13 +32,13 @@ Strategy).
 
 ## Tasks
 
-- [ ] 1. Spike: mitmproxy 12 on Windows (STOP RULE)
-  - [ ] 1.1 Add the `haunt` extra and install mitmproxy
+- [x] 1. Spike: mitmproxy 12 on Windows (STOP RULE)
+  - [x] 1.1 Add the `haunt` extra and install mitmproxy
     - In `pyproject.toml` under `[project.optional-dependencies]`: `haunt = ["mitmproxy>=12,<13"]`
     - Run `.venv\Scripts\python -m pip install -e ".[haunt]"`; confirm `.venv\Scripts\mitmdump.exe --version` reports 12.x
     - **STOP RULE**: if the install or `mitmdump --version` fails, stop and report the exact error output. Do not switch to another proxy or an in-process `DumpMaster` without asking the user
     - _Requirements: 1.6_
-  - [ ] 1.2 Run the spike checks S1–S5 and record the outcome in the design
+  - [x] 1.2 Run the spike checks S1–S5 and record the outcome in the design
     - Write the spike as `tests/haunt/test_spike.py` (kept as a small test, skipped when mitmproxy is missing) with a minimal addon in `tests/haunt/spike_addon.py` and a stdlib `http.server` echo server on a free 127.0.0.1 port that returns the raw request line and `Host` header; no throwaway script is committed anywhere else
     - Start mitmdump with the design's exact command line (`--mode regular --listen-host 127.0.0.1 --listen-port <p> --set confdir=<tmp> --set connection_strategy=lazy --set flow_detail=0 --set termlog_verbosity=error -s <addon>`) and push one request with `urllib` + `ProxyHandler` to `http://ichart.yahoo.com/table.csv?s=^DJI&x=%5EGSPC`
     - S1: the echo server sees `Host: ichart.yahoo.com`, an origin-form target and the raw path/query bytes; S2: every flag is accepted; S3: CA files appear in the temp confdir and nothing new under `~/.mitmproxy`; S4: a `flow.response` set in `error(flow)` reaches the client when the upstream port is closed; S5: an upstream that accepts and never answers ends in `error(flow)` within 10 s
@@ -63,15 +63,17 @@ Strategy).
 
 - [ ] 3. Write the Haunt_Proxy (`addon.py`, `proxy.py`)
   - [ ] 3.1 Write `addon.py` and `proxy.py`
-    - `addon.py`: the only module importing mitmproxy; class `Haunt` with `load` (options `haunt_slug`, `haunt_hosts`, `haunt_upstream_port`), `request`, `http_connect`, `response`, `error` as in design Q2, or fallback F if task 1 chose it; routes on the pre-rewrite `flow.request.host`; one `HAUNT-EVENT {json}` line per answered request, flushed
-    - Routed: rewrite scheme/host/port to `http://127.0.0.1:<upstream>`, restore `host_header`, never touch the path; add only `X-Revenant-Haunt: <slug>` to the response. Unrouted and `CONNECT`: 502 `text/plain` one-liner with `X-Revenant-Haunt: unrouted`, no upstream connection. Upstream refused or no response in 10 s: 502 `text/plain` naming the slug with `X-Revenant-Haunt: <slug>`
-    - `proxy.py`: `mitmproxy_available()` (`importlib.util.find_spec`, no import), `mitmdump_path()`, `probe_port(port)`, `proxy_argv(...)`, `start_proxy(argv, env, on_event, on_line) -> ProxyHandle` (reader thread, `utf-8`/`errors="replace"`, last 50 non-event lines kept, `stdin=DEVNULL`, `PYTHONPATH` = repo root in the child env only), `wait_listening(proc, port, 10.0)`
+    - `addon.py`: the only module importing mitmproxy; class `Haunt` with `load` (options `haunt_slug`, `haunt_hosts`, `haunt_upstream_port`, `haunt_upstream_timeout` in seconds, default 10, so tests can inject a short timeout), `request` and `http_connect`, using fallback F from design Q2; routes on the client's `flow.request.host`; one `HAUNT-EVENT {json}` line per answered request, flushed
+    - `request` is `async def`. For a Routed_Host it forwards with `http.client.HTTPConnection("127.0.0.1", upstream_port, timeout=<haunt_upstream_timeout>)` (`putrequest(method, raw path bytes, skip_host=True, skip_accept_encoding=True)`, then every original header in order including repeats, then the body) inside `await asyncio.to_thread(...)`, so a hung revenant never blocks mitmproxy's event loop. It sets `flow.response` from the reply, so mitmproxy opens no upstream connection. The `response`/`error` hooks are not used for routed flows; events are emitted from `request` and `http_connect`
+    - Routed: forward the original method, raw path+query bytes, headers (`Host` stays the dead hostname) and body to `127.0.0.1:<upstream>`; relay status, headers and body, adding only `X-Revenant-Haunt: <slug>`. Unrouted and `CONNECT`: 502 `text/plain` one-liner with `X-Revenant-Haunt: unrouted`, no upstream connection. Upstream failure: any exception (connection refused, timeout, any other error), caught both inside the thread function and around the `await asyncio.to_thread(...)` call, becomes a 502 `text/plain` one-liner naming the slug with `X-Revenant-Haunt: <slug>`; the proxy never crashes or hangs on a routed request
+    - `proxy.py`: `mitmproxy_available()` (`importlib.util.find_spec`, no import), `mitmdump_path()`, `probe_port(port)`, `proxy_argv(...)` (includes the `haunt_upstream_timeout` option), `start_proxy(argv, env, on_event, on_line) -> ProxyHandle` (reader thread, `utf-8`/`errors="replace"`, last 50 non-event lines kept, `stdin=DEVNULL`, `PYTHONPATH` = repo root in the child env only), `wait_listening(proc, port, 10.0)`
     - _Requirements: 1.3, 1.4, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 3.1, 3.2_
   - [ ]* 3.2 Write property test H2 in `tests/haunt/test_proxy.py`
     - **Property 2 (H2): Path and query are forwarded byte for byte**: for any target `/table.csv?<query>` mixing `^ . - ,`, `%5E`/`%5e`, empty values and repeated keys, the 127.0.0.1 echo server receives exactly the same target bytes and `Host: ichart.yahoo.com`; one mitmdump per module, `max_examples=25`
     - **Validates: Requirements 2.2**
   - [ ] 3.3 Write example tests in `tests/haunt/test_proxy.py` (skipped without mitmproxy)
-    - `nohost.invalid` → 502 + `X-Revenant-Haunt: unrouted`; `CONNECT` → 502, no tunnel; upstream port closed → 502 naming the slug; a listening socket that never answers → 502 within 10 s plus slack; each answered request yields exactly one event with host, slug/unrouted, status and body length; the confdir holds the CA while running and nothing new appears under `~/.mitmproxy`; `probe_port` fails on a bound port
+    - `nohost.invalid` → 502 + `X-Revenant-Haunt: unrouted`; `CONNECT` → 502, no tunnel; fallback F's two 502s, both with an injected `haunt_upstream_timeout` of at most 2 s: (a) upstream port closed → 502 naming the slug with `X-Revenant-Haunt: <slug>`; (b) a 127.0.0.1 socket that accepts and never answers → the same 502 within the injected timeout plus 2 s slack, and a second request sent while (b) is pending still gets its answer (event loop not blocked); each answered request yields exactly one event with host, slug/unrouted, status and body length; the confdir holds the CA while running and nothing new appears under `~/.mitmproxy`; `probe_port` fails on a bound port
+    - Then delete the S4 and S5 tests from `tests/haunt/test_spike.py` (they test mitmproxy `error`-hook behaviour that fallback F no longer uses); keep S1–S3. Goal: Haunt adds less than 20 s to the default suite; reuse one mitmdump per test module where possible and report the measured Haunt test time (`pytest tests/haunt --durations=10`)
     - _Requirements: 1.4, 2.4, 2.5, 2.6, 2.7, 3.2, 3.3_
 
 - [ ] 4. Write the Victim judge (`victim.py`) and the Haunt_Record (`record.py`)
