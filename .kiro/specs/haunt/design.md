@@ -5,8 +5,8 @@
 `revenant haunt <slug>` runs the preflight of Req 1.7, starts the Revenant_Server with Reanimate's `serve`, starts
 `mitmdump` with the Haunt addon in regular mode on `127.0.0.1:<Proxy_Port>`, and then either prints the
 `$env:HTTP_PROXY` line and waits for Ctrl+C (Serve_Mode) or runs the Victim through the proxy and judges the
-Alive_Verdict (Victim_Mode). Every exit stops all children, deletes the temporary mitmproxy confdir and writes
-`crypt/<slug>/haunt.json`. New optional dependency: `haunt = ["mitmproxy>=12,<13"]` (Req 1.6).
+Alive_Verdict (Victim_Mode). Every exit stops all children and deletes the temporary mitmproxy confdir; only
+Victim_Mode runs write `crypt/<slug>/haunt.json`. New optional dependency: `haunt = ["mitmproxy>=12,<13"]` (Req 1.6).
 
 Reused from `revenant.reanimate.check`: `free_port`, `serve`, `wait_ready`, `stop`, `base_url`. From
 `revenant.reanimate.redact`: `Redactor.from_env()`. From `revenant.exhume`: `load_tombstone`, `TombstoneError`,
@@ -27,8 +27,7 @@ Reused from `revenant.reanimate.check`: `free_port`, `serve`, `wait_ready`, `sto
   lifecycle.
 - **Preflight (Req 1.3).** `importlib.util.find_spec("mitmproxy") is not None` (no import), and the executable
   `Path(sys.executable).parent / ("mitmdump.exe" if os.name == "nt" else "mitmdump")` exists. Either failure
-  prints the `pip install -e ".[haunt]"` hint and exits 2. Req 1.3 names `import mitmproxy`; `find_spec` is the
-  non-importing equivalent and is what Req 1.6 allows.
+  prints the `pip install -e ".[haunt]"` hint and exits 2. This is exactly Req 1.3 and keeps Req 1.6 (no import).
 - **Command line** (flags verified in the Task 1 spike):
 
   ```
@@ -125,7 +124,7 @@ flowchart LR
 Order: preflight of Req 1.7 (port range → Tombstone + `server.py` → mitmproxy → bind probe → Victim) with no
 process, socket other than the probe, or file before all pass; then `free_port` → `serve` → `wait_ready` (30 s)
 → temp confdir → `start_proxy` → `wait_listening` (10 s) → Serve_Mode loop or Victim run → `finally`: stop
-Victim, proxy, revenant (10 s each, Req 4.9) → delete confdir → write Haunt_Record (Req 5.1).
+Victim, proxy, revenant (10 s each, Req 4.9) → delete confdir → write Haunt_Record in Victim_Mode only (Req 5.1).
 
 ## Components and Interfaces
 
@@ -164,7 +163,7 @@ failure type; `ReanimateError` from `wait_ready` is translated to `HauntError("r
   `print_line`. Confdir via `tempfile.TemporaryDirectory(prefix="revenant-haunt-", ignore_cleanup_errors=True)`
   (Windows may hold files briefly after TerminateProcess), then a removal check that retries `shutil.rmtree`
   for up to 5 s and reports a leftover path (Req 3.3). `KeyboardInterrupt` in Serve_Mode → exit 0 after
-  cleanup; in Victim_Mode → verdict fails with "interrupted", exit 1 (Req 4.2, 4.7). The runner never touches
+  cleanup, no Haunt_Record; in Victim_Mode → verdict fails with "interrupted", exit 1 (Req 4.2, 4.7). The runner never touches
   `os.environ`; child envs are copies (Req 3.4, 3.5).
 - **cli.py** (in `revenant/cli.py`): `haunt(slug, port: int = 8080, victim: str | None = None)`. `--port` is a
   plain `int` checked by the runner so the message and exit code 2 match Req 1.1 (Typer's `min`/`max` would exit
@@ -178,8 +177,8 @@ class HauntEvent:  host: str; slug: str          # slug or "unrouted"
                    status: int; bytes: int        # body length the client received
 class VictimResult: exit_code: int | None; timed_out: bool; stdout: str; stderr: str
                     started: float; ended: float  # monotonic, for the 4.4 window
-class HauntRecord: slug: str; mode: Literal["serve", "victim"]; victim: str | None
-                   status: Literal["served", "alive", "dead"]
+class HauntRecord: slug: str; victim: str          # Victim_Mode only
+                   status: Literal["alive", "dead"]
                    victim_exit_code: int | None
                    victim_log: str | None          # repo-relative, forward slashes (Path.as_posix)
                    urls_called: list[str]
@@ -252,7 +251,8 @@ when all five conditions of Req 4.4 hold, and otherwise names each failed condit
 | Serve_Mode ended by Ctrl+C; Alive_Verdict holds | 4.2, 4.6 | 0 |
 
 Failures print `error: <stage>: <message>` (redacted) to stderr; stages are `preflight`, `revenant`, `proxy`,
-`victim`, `cleanup`. Exit 2 writes no Haunt_Record; every run that started the Revenant_Server writes one (5.1).
+`victim`, `cleanup`. Exit 2 writes no Haunt_Record; every Victim_Mode run that started the Revenant_Server writes
+one (5.1); Serve_Mode never writes one.
 Proxy failures include the last mitmdump output lines, redacted.
 
 ## Testing Strategy
@@ -288,7 +288,7 @@ test is tagged `# Feature: haunt, Property <n> (H<n>): <title>`. Files in `tests
 - Lifecycle examples with stub children (`sys.executable -c` scripts): a stub that ignores `terminate` is killed
   after the grace (4.9, short limits injected as in Reanimate's `Limits`); a Victim stub that sleeps past an
   injected timeout fails the verdict (4.3, 4.7); a simulated `KeyboardInterrupt` in Serve_Mode exits 0 and writes
-  a `served` record (4.2).
+  no `haunt.json` (4.2, 5.3); Serve_Mode still prints one Haunt_Line per answered request (2.7).
 
 Every default-selection test talks only to 127.0.0.1 (Req 5.4). A live, manual check is the two-terminal demo of
 the requirements introduction on Windows; it is not automated because it needs a real console Ctrl+C.

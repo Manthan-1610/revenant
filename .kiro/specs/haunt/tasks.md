@@ -6,8 +6,8 @@ Python 3.12 implementation of `revenant haunt <slug>`, following the modules in 
 (`revenant/haunt/{errors,routing,events,addon,proxy,victim,record,runner}.py` and the `haunt` command in
 `revenant/cli.py`). Task 1 is a spike that proves mitmproxy 12 runs on Windows and settles the design's Q2 checks
 S1–S5 before any product code is written. Tasks 2 to 5 build the pure helpers, the proxy, the Victim judge and
-the runner. Task 6 proves the whole chain offline (H3 and a real Victim in `tmp_path`). Task 8 is the manual live
-demo.
+the runner. Task 6 proves the whole chain offline (H3 and a real Victim in `tmp_path`). Task 8.1 runs Victim_Mode
+live; the two-terminal Serve_Mode demo is left to the operator.
 
 Reused, imported and never copied: `free_port`, `serve`, `wait_ready`, `stop`, `base_url`
 (`revenant.reanimate.check`), `Redactor.from_env()` (`revenant.reanimate.redact`), `snapshot`
@@ -92,12 +92,12 @@ Strategy).
     - `haunt(slug, port, victim, deps: HauntDeps) -> HauntOutcome`; `HauntDeps` with `repo_root`, `victims_dir`, `victim_script`/`victim_evidence_dir` overrides, `redactor`, `print_line`, injectable limits
     - Preflight in the Req 1.7 order: port range → Tombstone + `server.py` → mitmproxy (`find_spec` + `mitmdump_path`, `pip install -e ".[haunt]"` hint) → bind probe → Victim; report every finding of the first failing check, exit 2, no process, file or socket other than the probe
     - Lifecycle: `free_port` → `serve` → `wait_ready` (30 s) → temp confdir (`revenant-haunt-`) → `start_proxy` → `wait_listening` (10 s); Serve_Mode prints `$env:HTTP_PROXY = "<Proxy_URL>"` and waits for Ctrl+C (exit 0); Victim_Mode snapshots evidence, runs the Victim with `victim_env`, prints its redacted output, then `victim <name> ALIVE through Haunt (<slug>)` (exit 0) or the exit code and each failed condition (exit 1)
-    - `finally`: stop Victim, proxy, revenant with `check.stop` (10 s then kill); remove the confdir with retries for up to 5 s (leftover → `cleanup` error, exit 1); write the Haunt_Record whenever the Revenant_Server started; child failures print `error: <stage>: <message>` with the last mitmdump lines, exit 1; `os.environ` never touched
+    - `finally`: stop Victim, proxy, revenant with `check.stop` (10 s then kill); remove the confdir with retries for up to 5 s (leftover → `cleanup` error, exit 1); in Victim_Mode only, write the Haunt_Record (status `alive` or `dead`) whenever the Revenant_Server started; Serve_Mode never writes one; child failures print `error: <stage>: <message>` with the last mitmdump lines, exit 1; `os.environ` never touched
     - `revenant/cli.py`: `haunt(slug, port: int = 8080, victim: str | None = None)` beside `reanimate`; mitmproxy is not imported anywhere in the CLI process
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 3.3, 3.4, 3.5, 3.6, 4.1, 4.2, 4.3, 4.5, 4.6, 4.7, 4.8, 4.9, 5.1, 5.2, 5.3_
   - [ ] 5.2 Write tests in `tests/haunt/test_preflight.py` and `tests/haunt/test_lifecycle.py`
-    - Preflight: one example per exit-2 row of the design's Error Handling table, asserting the Req 1.7 order (an earlier failure hides later checks), no `Popen` made and no file written; `revenant exhume --help` works in a subprocess with mitmproxy blocked by a `sys.modules` shim; `os.environ` equal before and after a runner call
-    - Lifecycle with stub children (`sys.executable -c` scripts, short injected limits): a revenant stub that never answers → `revenant` failure, exit 1, no child left; a proxy stub that exits early → `proxy` failure, exit 1; a stub that ignores terminate is killed after the grace; a simulated `KeyboardInterrupt` in Serve_Mode exits 0 and writes a `served` record, in Victim_Mode exits 1 with "interrupted"; the confdir is gone after every exit
+    - Preflight: one example per exit-2 row of the design's Error Handling table, including `find_spec("mitmproxy")` returning None and `mitmdump` missing next to `sys.executable` (each exits 2 with the `pip install -e ".[haunt]"` hint, and mitmproxy is never imported in the CLI process), asserting the Req 1.7 order (an earlier failure hides later checks), no `Popen` made and no file written; `revenant exhume --help` works in a subprocess with mitmproxy blocked by a `sys.modules` shim; `os.environ` equal before and after a runner call
+    - Lifecycle with stub children (`sys.executable -c` scripts, short injected limits): a revenant stub that never answers → `revenant` failure, exit 1, no child left; a proxy stub that exits early → `proxy` failure, exit 1; a stub that ignores terminate is killed after the grace; a simulated `KeyboardInterrupt` in Serve_Mode exits 0 and writes no `haunt.json`, in Victim_Mode exits 1 with "interrupted" and writes a `dead` record; Serve_Mode prints one Haunt_Line per answered request; the confdir is gone after every exit
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 3.3, 3.4, 4.2, 4.7, 4.8, 4.9, 5.1_
 
 - [ ] 6. Prove the chain offline: end-to-end test (H3) and Victim test
@@ -121,12 +121,19 @@ Strategy).
     - Paste the full console output into the task report (and the reply)
     - Commit the new `victims/ystockquote/evidence/<ts>-alive.json` exactly as the Victim wrote it (never edit it) and `crypt/yahoo-finance-ichart/haunt.json`; stage only those two files
     - If the run fails, report the exit code and the failed conditions; retry at most once, then STOP and report
+    - Last step: print, for the operator, the exact two-terminal demo commands, the Ctrl+C note and the suggested process check from the operator note below; the agent's work on this plan ends here
     - _Requirements: 4.3, 4.4, 4.5, 4.6, 5.1, 5.3_
-  - [ ] 8.2 Run the two-terminal Serve_Mode demo by hand and check for orphans
-    - Terminal 1: `.venv\Scripts\revenant haunt yahoo-finance-ichart`; Terminal 2: `$env:HTTP_PROXY = "http://127.0.0.1:8080"` then `victims\ystockquote\.venv\Scripts\python victims\ystockquote\call_dead_api.py`; confirm the ALIVE output and the Haunt_Lines in Terminal 1
-    - Press Ctrl+C in Terminal 1; confirm exit 0, a `served` Haunt_Record, and that `Get-Process python, mitmdump, uvicorn -ErrorAction SilentlyContinue` lists no process started by the run (compare with a listing taken before the run); confirm no `revenant-haunt-*` folder remains in `$env:TEMP`
-    - The Victim_Log this terminal-2 run writes is the Victim's own output; do not commit it unless the user asks, and do not commit the `served` Haunt_Record over the task 8.1 one (restore it with `git restore crypt/yahoo-finance-ichart/haunt.json`)
-    - _Requirements: 3.3, 3.4, 3.5, 4.1, 4.2, 4.9_
+
+  Operator demo (done by hand by the operator while screen-recording; not an agent task):
+
+  ```
+  Terminal 1:  revenant haunt yahoo-finance-ichart
+  Terminal 2:  $env:HTTP_PROXY = "http://127.0.0.1:8080"
+               victims\ystockquote\.venv\Scripts\python victims\ystockquote\call_dead_api.py
+  ```
+
+  Ctrl+C in Terminal 1 ends Serve_Mode; Serve_Mode writes no `haunt.json`. Afterwards, check for leftover processes
+  with `Get-Process python, mitmdump -ErrorAction SilentlyContinue`.
 
 ## Notes
 
@@ -134,7 +141,7 @@ Strategy).
 - Task 1 is a spike with a stop rule: an install or startup failure stops the plan for the user; another proxy is never substituted without asking. Its result (primary path or fallback F) is recorded in `design.md` before task 3.
 - H1, H3 and the e2e test are required; H2 and H4 are marked optional (`*`). H2's examples-level coverage stays in the required e2e test (raw `s` forwarded) and H4's in the required verdict examples of 4.3.
 - Subprocess-backed tests skip, never fail, when mitmproxy, the built server or the Victim venv is missing (Req 5.6).
-- Task 8 is manual and live; it is the only task that commits a Victim_Log, and only the one the Victim wrote.
+- Task 8.1 is live; it is the only task that commits a Victim_Log, and only the one the Victim wrote. The two-terminal Serve_Mode demo under task 8 is done by the operator, not the agent.
 - Never edit `victims/` (beyond the Victim's own log), `evidence/`, `.kiro/steering/` or `crypt/*/server.py`.
 
 ## Task Dependency Graph
@@ -149,8 +156,7 @@ Strategy).
     { "id": 4, "tasks": ["3.2", "4.2", "5.1"] },
     { "id": 5, "tasks": ["3.3", "4.3", "5.2"] },
     { "id": 6, "tasks": ["6.1", "6.2"] },
-    { "id": 7, "tasks": ["8.1"] },
-    { "id": 8, "tasks": ["8.2"] }
+    { "id": 7, "tasks": ["8.1"] }
   ]
 }
 ```
