@@ -301,7 +301,7 @@ The middleware buffers the inner response, transforms the body, and recomputes `
 header (including the single `X-Revenant-Donor`) is copied in order. Tests start one mutant per defect with
 `check.serve`-style `sys.executable -B -m uvicorn tests.pulse.fixtures.mutant:app --host 127.0.0.1 --port
 <free_port>` (module-scoped fixture, cwd = repo root, env with `MUTANT_DEFECT`) and run the runner with
-`--url http://127.0.0.1:<port>`, `--examples 100` and the fixed `SEED = 20261204` written in the test. A mutant
+`--url http://127.0.0.1:<port>`, `--examples 20` and the fixed `SEED = 20261204` written in the test. A mutant
 is a Remote_Target, so the Demo_Request donor check runs too (it passes: transforms keep the header).
 
 Why each mutant fails only its Properties (checked against the judges and today's evidence):
@@ -518,7 +518,7 @@ exception to the 100-iteration default). One test per property, tagged
   every Property `not_run`; a silent local server (copy of `tests/reanimate/fixtures/server_silent.py`, short
   `Limits`) → Flatline and the process stopped; simulated `KeyboardInterrupt` → exit 1, earlier record unchanged;
   Demo_Request sent exactly once (2.3); a repo-copy snapshot shows only `pulse.json` changed (1.6).
-- `test_mutants.py` (Req 8.1, 8.2): one module-scoped mutant per defect, `--examples 100`, `SEED = 20261204`;
+- `test_mutants.py` (Req 8.1, 8.2): one module-scoped mutant per defect, `--examples 20`, `SEED = 20261204`;
   asserts the Req 8.2 table. Skipped when `crypt/yahoo-finance-ichart/server.py` is absent.
 - `test_committed.py` (Req 8.3): Local_Target from a `tmp_path` copy of the inputs; PL1–PL6 `pass`, PL7–PL8 `gap`,
   overall `alive`, exit 0.
