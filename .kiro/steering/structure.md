@@ -15,7 +15,7 @@ revenant/                 Python package (the product)
 tombstones/<slug>.toml    one manifest per dead API: Exhume's input
 evidence/<slug>/<host>/   Wayback evidence: the capped capture sample (raw bytes + metadata)
 evidence/<slug>/index.json  index of every capture Exhume kept for the slug
-crypt/<slug>/             one revenant per folder (server, contract.json, pulse tests)
+crypt/<slug>/             one revenant per folder (server, contract.json, donor/, pulse.json)
 web/                      React + Vite + Tailwind graveyard UI
 victims/<client>/         untouched old clients that prove a resurrection works
 tests/<stage>/            unit and integration tests, one folder per revenant/ stage
