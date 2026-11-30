@@ -83,15 +83,41 @@ Exhume (Kiro Spec session, using the execution-rules prompt)
 
 ---
 
-## Week 2: Fri Nov 27 – Fri Dec 4 (outline; detailed next Friday)
+## Week 2: Fri Nov 27 – Fri Dec 4
 
-- [ ] **Fri 27, Pulse check:** Hypothesis tests built from archived samples (header, columns, row order, date range, content type)
-- [ ] **Sat 28, Haunt:** mitmproxy addon that sends the 3 dead hosts to the revenant → `call_dead_api.py` logs **ALIVE** → screen-record it (THE demo moment)
-- [ ] **Sun 29 – Mon 30, Graveyard UI:** tombstone page, evidence count, heart-monitor animation driven by pulse results, a "try it" box
-- [ ] **Tue Dec 1, ship:** deploy (one container, stays up until Jan 29, 2027), README, Kiro write-up draft, optional MCP wrapper/Power if time allows
-- [ ] **Wed Dec 2, video:** script → record → edit, under 3:00, public on YouTube
-- [ ] **Thu Dec 3, words:** Devpost write-up (how Kiro was used: specs, hooks, steering, headless, property-based tests), blog post (Blog prize), social post #3
-- [ ] **Fri Dec 4, submit by 10 AM PT:** final checks (repo public, license visible, `/.kiro` present, demo URL works logged-out, video public)
+**Status on Sun Nov 29:** Exhume, Autopsy and Reanimate are done and pushed (`af24c22`, 354
+tests). Pulse (Fri) and Haunt (Sat) haven't started, so we're 2 days behind. **Haunt goes first.**
+It's the demo moment and priority #1 in `product.md` ("one API resurrected end to end").
+
+### Sun Nov 29: both specs, then Haunt tasks
+- [x] Spec session D: **Haunt** requirements + design + tasks (lean), reviewed by Claude *(5 requirements, 8 tasks; the spike picked fallback F)*
+- [x] Spec session E: **Pulse** requirements + design + tasks (lean), reviewed by Claude *(8 requirements, 9 tasks; PL6 replays 7 of 160 captures)*
+- [x] Haunt tasks, once its spec is approved *(tasks 1–8.1, 452 tests)*
+- [x] **Must-have:** both specs approved
+- [ ] *Cut rule:* if mitmproxy won't install or run on Windows, stop and decide with Claude. No silent fallback.
+
+### Mon Nov 30: ALIVE + Pulse
+- [x] The unchanged `call_dead_api.py` prints **[ALIVE]** through Haunt. Commit the ALIVE log. *(`f7e7360`: `2026-11-30T075705Z-alive.json` + `haunt.json`; Claude verified. Port 8080 is held by an Oracle listener, so use `--port 8081`)*
+- [ ] Screen-record DEAD → `revenant haunt` → ALIVE (THE demo moment)
+- [ ] Pulse tasks: `revenant pulse yahoo-finance-ichart` writes `pulse.json`; every property passes or is reported as an honest gap
+- [x] **Must-have:** the ALIVE log is committed
+- [ ] *Cut rule:* if Pulse isn't done tonight, drop the archive-replay property and keep only one mutation fixture
+
+### Tue Dec 1: Graveyard UI + deploy
+- [ ] Graveyard page served by FastAPI (`revenant/api`): tombstone, evidence count, heart monitor from `pulse.json`, ALIVE badge, a "try it" box
+- [ ] Deploy one container (it must stay up until Jan 29, 2027), then run `revenant pulse --url <deployed URL>` against it
+- [ ] **Must-have:** a public URL that serves the demo request to a logged-out visitor
+- [ ] *Cut rule:* if React + Vite isn't working by noon, ship one static HTML page instead
+
+### Wed Dec 2: README + video
+- [ ] README (what it is, the 5 stages, how to run it, how Kiro built it)
+- [ ] Video: script → record → edit, under 3:00, public on YouTube
+
+### Thu Dec 3: words
+- [ ] Devpost write-up (how Kiro was used: specs, hooks, steering, headless, property-based tests), blog post (Blog prize), social post #3
+
+### Fri Dec 4: submit by 10 AM PT
+- [ ] Final checks: repo public, license visible, `/.kiro` present, demo URL works logged-out, video public
 
 ## Cut list (already decided, don't revisit)
 - ✂️ Kiro Crew "Graveyard Watch" app

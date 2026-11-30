@@ -46,23 +46,23 @@ Strategy).
     - Record each S1–S5 result and the chosen path (primary, or fallback F if S4 or S5 fails) in `design.md` under Q2 ("Verified vs assumed") and close Open Item 1 (and Requirements Open Items 1–2 by note in the design); apply the table's fallbacks for S1–S3 if needed
     - _Requirements: 2.2, 2.4, 3.1, 3.3_
 
-- [ ] 2. Write the pure helpers `routing.py` and `events.py`
-  - [ ] 2.1 Write `revenant/haunt/__init__.py`, `errors.py`, `routing.py` and `events.py`
+- [x] 2. Write the pure helpers `routing.py` and `events.py`
+  - [x] 2.1 Write `revenant/haunt/__init__.py`, `errors.py`, `routing.py` and `events.py`
     - `errors.py`: `HauntError(stage, message, code)`, stages `preflight`, `revenant`, `proxy`, `victim`, `cleanup`
     - `routing.py` (no mitmproxy import): `RoutingTable(slug, hosts)` with `from_tombstone`, `route(table, host) -> str | None` (lowercase, strip one `:<digits>` suffix only when the rest has no `:`, equality), `parse_hosts(csv)`
     - `events.py`: `HauntEvent` (`ConfigDict(extra="forbid", frozen=True)`), `PREFIX = "HAUNT-EVENT "`, `encode`, `parse` (None for other lines and malformed JSON), `format_haunt_line` → `HAUNT <host> -> <slug|unrouted>  <status>  <n> B`
     - Create `tests/haunt/__init__.py`
     - _Requirements: 2.1, 2.7_
-  - [ ] 2.2 Write property test H1 in `tests/haunt/test_routing.py`
+  - [x] 2.2 Write property test H1 in `tests/haunt/test_routing.py`
     - **Property 1 (H1): Routing is exact after case and port normalisation**: for any host (table hosts in mixed case, with or without `:<port>`, trailing dot, `[::1]`, other names, arbitrary text) `route` returns the slug iff the normalised host equals a lowercased table host
     - Examples: `ICHART.yahoo.com:80` routes; `ichart.yahoo.com.` and `[::1]` stay unrouted
     - **Validates: Requirements 2.1**
-  - [ ] 2.3 Write example tests in `tests/haunt/test_events.py`
+  - [x] 2.3 Write example tests in `tests/haunt/test_events.py`
     - `encode`/`parse` round trip; a non-event mitmdump line and malformed JSON parse to None; `format_haunt_line` gives `HAUNT ichart.yahoo.com -> yahoo-finance-ichart  200  390 B` and the `unrouted` form
     - _Requirements: 2.7_
 
-- [ ] 3. Write the Haunt_Proxy (`addon.py`, `proxy.py`)
-  - [ ] 3.1 Write `addon.py` and `proxy.py`
+- [x] 3. Write the Haunt_Proxy (`addon.py`, `proxy.py`)
+  - [x] 3.1 Write `addon.py` and `proxy.py`
     - `addon.py`: the only module importing mitmproxy; class `Haunt` with `load` (options `haunt_slug`, `haunt_hosts`, `haunt_upstream_port`, `haunt_upstream_timeout` in seconds, default 10, so tests can inject a short timeout), `request` and `http_connect`, using fallback F from design Q2; routes on the client's `flow.request.host`; one `HAUNT-EVENT {json}` line per answered request, flushed
     - `request` is `async def`. For a Routed_Host it forwards with `http.client.HTTPConnection("127.0.0.1", upstream_port, timeout=<haunt_upstream_timeout>)` (`putrequest(method, raw path bytes, skip_host=True, skip_accept_encoding=True)`, then every original header in order including repeats, then the body) inside `await asyncio.to_thread(...)`, so a hung revenant never blocks mitmproxy's event loop. It sets `flow.response` from the reply, so mitmproxy opens no upstream connection. The `response`/`error` hooks are not used for routed flows; events are emitted from `request` and `http_connect`
     - Routed: forward the original method, raw path+query bytes, headers (`Host` stays the dead hostname) and body to `127.0.0.1:<upstream>`; relay status, headers and body, adding only `X-Revenant-Haunt: <slug>`. Unrouted and `CONNECT`: 502 `text/plain` one-liner with `X-Revenant-Haunt: unrouted`, no upstream connection. Upstream failure: any exception (connection refused, timeout, any other error), caught both inside the thread function and around the `await asyncio.to_thread(...)` call, becomes a 502 `text/plain` one-liner naming the slug with `X-Revenant-Haunt: <slug>`; the proxy never crashes or hangs on a routed request
@@ -71,54 +71,54 @@ Strategy).
   - [ ]* 3.2 Write property test H2 in `tests/haunt/test_proxy.py`
     - **Property 2 (H2): Path and query are forwarded byte for byte**: for any target `/table.csv?<query>` mixing `^ . - ,`, `%5E`/`%5e`, empty values and repeated keys, the 127.0.0.1 echo server receives exactly the same target bytes and `Host: ichart.yahoo.com`; one mitmdump per module, `max_examples=25`
     - **Validates: Requirements 2.2**
-  - [ ] 3.3 Write example tests in `tests/haunt/test_proxy.py` (skipped without mitmproxy)
+  - [x] 3.3 Write example tests in `tests/haunt/test_proxy.py` (skipped without mitmproxy)
     - `nohost.invalid` → 502 + `X-Revenant-Haunt: unrouted`; `CONNECT` → 502, no tunnel; fallback F's two 502s, both with an injected `haunt_upstream_timeout` of at most 2 s: (a) upstream port closed → 502 naming the slug with `X-Revenant-Haunt: <slug>`; (b) a 127.0.0.1 socket that accepts and never answers → the same 502 within the injected timeout plus 2 s slack, and a second request sent while (b) is pending still gets its answer (event loop not blocked); each answered request yields exactly one event with host, slug/unrouted, status and body length; the confdir holds the CA while running and nothing new appears under `~/.mitmproxy`; `probe_port` fails on a bound port
     - Then delete the S4 and S5 tests from `tests/haunt/test_spike.py` (they test mitmproxy `error`-hook behaviour that fallback F no longer uses); keep S1–S3. Goal: Haunt adds less than 20 s to the default suite; reuse one mitmdump per test module where possible and report the measured Haunt test time (`pytest tests/haunt --durations=10`)
     - _Requirements: 1.4, 2.4, 2.5, 2.6, 2.7, 3.2, 3.3_
 
-- [ ] 4. Write the Victim judge (`victim.py`) and the Haunt_Record (`record.py`)
-  - [ ] 4.1 Write `victim.py` and `record.py`
+- [x] 4. Write the Victim judge (`victim.py`) and the Haunt_Record (`record.py`)
+  - [x] 4.1 Write `victim.py` and `record.py`
     - `victim.py`: `valid_name`, `victim_python`, `snapshot`, `new_alive_logs`, `victim_env(base, proxy_url)` (sets `HTTP_PROXY`/`http_proxy`, removes `NO_PROXY`/`no_proxy`, adds nothing else), `run_victim(python, script, cwd, env, timeout=120) -> VictimResult` (captures output, terminates then kills on timeout, monotonic start/end), pure `verdict(result, log_json, events, table, window) -> list[str]` naming each failed Req 4.4 condition once
     - `record.py`: `HauntRecord` per the design's Data Models; `write_record(record, slug_dir, redactor)`: `model_dump_json(indent=2)` → Redactor → temp file in `crypt/<slug>/` → `os.replace` (or Exhume's `atomic_write` if it accepts that target; close design Open Item 2)
     - _Requirements: 1.5, 3.5, 4.3, 4.4, 5.1, 5.2, 5.3_
   - [ ]* 4.2 Write property test H4 in `tests/haunt/test_verdict.py`
     - **Property 4 (H4): The Alive_Verdict holds exactly when every condition holds**: for any Victim outcome, set of new evidence files, Victim_Log JSON and event list inside or outside the window, `verdict` is empty exactly when all five Req 4.4 conditions hold and otherwise names each failed condition once
     - **Validates: Requirements 4.4, 4.7**
-  - [ ] 4.3 Write example tests in `tests/haunt/test_verdict.py` and `tests/haunt/test_record.py`
+  - [x] 4.3 Write example tests in `tests/haunt/test_verdict.py` and `tests/haunt/test_record.py`
     - One example per failed verdict condition; `valid_name` rejects empty, `.`, `..`, `a/b`, `a b`; `victim_env` sets the proxy pair and drops `NO_PROXY`/`no_proxy`; a sleeping stub Victim with an injected short timeout is terminated and fails the verdict
     - Record: all fields, forward-slash relative `victim_log`, a fake `KIRO_API_KEY`, an email and the Home_Path in every spelling are redacted; the replace leaves no temp file
     - _Requirements: 1.5, 3.5, 4.3, 4.4, 4.7, 5.1, 5.2, 5.3_
 
-- [ ] 5. Wire the runner (`runner.py`) and the `haunt` CLI command
-  - [ ] 5.1 Write `runner.py` and the CLI command
+- [x] 5. Wire the runner (`runner.py`) and the `haunt` CLI command
+  - [x] 5.1 Write `runner.py` and the CLI command
     - `haunt(slug, port, victim, deps: HauntDeps) -> HauntOutcome`; `HauntDeps` with `repo_root`, `victims_dir`, `victim_script`/`victim_evidence_dir` overrides, `redactor`, `print_line`, injectable limits
     - Preflight in the Req 1.7 order: port range → Tombstone + `server.py` → mitmproxy (`find_spec` + `mitmdump_path`, `pip install -e ".[haunt]"` hint) → bind probe → Victim; report every finding of the first failing check, exit 2, no process, file or socket other than the probe
     - Lifecycle: `free_port` → `serve` → `wait_ready` (30 s) → temp confdir (`revenant-haunt-`) → `start_proxy` → `wait_listening` (10 s); Serve_Mode prints `$env:HTTP_PROXY = "<Proxy_URL>"` and waits for Ctrl+C (exit 0); Victim_Mode snapshots evidence, runs the Victim with `victim_env`, prints its redacted output, then `victim <name> ALIVE through Haunt (<slug>)` (exit 0) or the exit code and each failed condition (exit 1)
     - `finally`: stop Victim, proxy, revenant with `check.stop` (10 s then kill); remove the confdir with retries for up to 5 s (leftover → `cleanup` error, exit 1); in Victim_Mode only, write the Haunt_Record (status `alive` or `dead`) whenever the Revenant_Server started; Serve_Mode never writes one; child failures print `error: <stage>: <message>` with the last mitmdump lines, exit 1; `os.environ` never touched
     - `revenant/cli.py`: `haunt(slug, port: int = 8080, victim: str | None = None)` beside `reanimate`; mitmproxy is not imported anywhere in the CLI process
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 3.3, 3.4, 3.5, 3.6, 4.1, 4.2, 4.3, 4.5, 4.6, 4.7, 4.8, 4.9, 5.1, 5.2, 5.3_
-  - [ ] 5.2 Write tests in `tests/haunt/test_preflight.py` and `tests/haunt/test_lifecycle.py`
+  - [x] 5.2 Write tests in `tests/haunt/test_preflight.py` and `tests/haunt/test_lifecycle.py`
     - Preflight: one example per exit-2 row of the design's Error Handling table, including `find_spec("mitmproxy")` returning None and `mitmdump` missing next to `sys.executable` (each exits 2 with the `pip install -e ".[haunt]"` hint, and mitmproxy is never imported in the CLI process), asserting the Req 1.7 order (an earlier failure hides later checks), no `Popen` made and no file written; `revenant exhume --help` works in a subprocess with mitmproxy blocked by a `sys.modules` shim; `os.environ` equal before and after a runner call
     - Lifecycle with stub children (`sys.executable -c` scripts, short injected limits): a revenant stub that never answers → `revenant` failure, exit 1, no child left; a proxy stub that exits early → `proxy` failure, exit 1; a stub that ignores terminate is killed after the grace; a simulated `KeyboardInterrupt` in Serve_Mode exits 0 and writes no `haunt.json`, in Victim_Mode exits 1 with "interrupted" and writes a `dead` record; Serve_Mode prints one Haunt_Line per answered request; the confdir is gone after every exit
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 3.3, 3.4, 4.2, 4.7, 4.8, 4.9, 5.1_
 
-- [ ] 6. Prove the chain offline: end-to-end test (H3) and Victim test
-  - [ ] 6.1 Write the end-to-end test and property test H3 in `tests/haunt/test_e2e.py`
+- [x] 6. Prove the chain offline: end-to-end test (H3) and Victim test
+  - [x] 6.1 Write the end-to-end test and property test H3 in `tests/haunt/test_e2e.py`
     - Skip when mitmproxy or `crypt/yahoo-finance-ichart/server.py` is missing; start the revenant with `check.serve` on `free_port` and mitmdump on another free port, both on 127.0.0.1
     - E2E: `urllib.request` with `ProxyHandler({"http": proxy_url})` requests `http://ichart.yahoo.com/table.csv?s=AAPL&a=0&b=4&c=2016&d=0&e=8&f=2016&g=d&ignore=.csv` (absolute-form to the proxy, no DNS); assert 200, the Header_Line, 5 Data_Rows, `X-Revenant-Haunt: yahoo-finance-ichart` and one `X-Revenant-Donor`
     - **Property 3 (H3): A routed response equals the direct response plus one header**: for any Daily_Request (`s` in the Donor_Index or not, `a`–`f` in range, out of range, empty or absent, `g` of `d`, `w` or empty) and any Routed_Host, status, body bytes and headers through the proxy equal the direct response except exactly one added `X-Revenant-Haunt` (excluding `Date`, `Connection`, `Transfer-Encoding`); `max_examples=25, deadline=None`
     - **Validates: Requirements 2.2, 2.3**
-  - [ ] 6.2 Write the offline Victim test in `tests/haunt/test_victim.py`
+  - [x] 6.2 Write the offline Victim test in `tests/haunt/test_victim.py`
     - Skip when mitmproxy, the built `server.py` or `victims/ystockquote/.venv` is missing (Req 5.6)
     - Copy `victims/ystockquote/call_dead_api.py` byte for byte into `tmp_path`, run the runner in Victim_Mode with `HauntDeps(victim_script=tmp_path / "call_dead_api.py")`, the Victim_Python of `victims/ystockquote/.venv`, free ports and a `tmp_path` copy of `crypt/yahoo-finance-ichart/` for the Haunt_Record
     - Assert exit 0, the `victim ystockquote ALIVE through Haunt (yahoo-finance-ichart)` line, a new `*-alive.json` under `tmp_path/evidence/`, `haunt.json` with status `alive` in the `tmp_path` copy, and a `scope.snapshot` of `victims/` equal before and after
     - _Requirements: 4.3, 4.4, 4.5, 4.6, 5.1, 5.4, 5.5, 5.6_
 
-- [ ] 7. Checkpoint: lint and the full default suite
+- [x] 7. Checkpoint: lint and the full default suite
   - Run `.venv\Scripts\ruff check .` and `.venv\Scripts\python -m pytest`; all non-live tests pass and none is skipped for a reason other than a missing mitmproxy, built server or Victim venv. The repo has no README, so no docs change. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 8. Manual live demo (needs a real Windows console)
-  - [ ] 8.1 Run Victim_Mode for real and commit its outputs
+- [x] 8. Manual live demo (needs a real Windows console)
+  - [x] 8.1 Run Victim_Mode for real and commit its outputs
     - Run `.venv\Scripts\revenant haunt yahoo-finance-ichart --victim ystockquote` from the repo root; confirm exit 0, `[ALIVE] ystockquote.get_historical_prices('AAPL', '2016-01-04', '2016-01-08')`, `rows:   5`, the `ALIVE through Haunt` line and one Haunt_Line per request
     - Paste the full console output into the task report (and the reply)
     - Commit the new `victims/ystockquote/evidence/<ts>-alive.json` exactly as the Victim wrote it (never edit it) and `crypt/yahoo-finance-ichart/haunt.json`; stage only those two files

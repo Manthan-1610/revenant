@@ -1,0 +1,244 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Add the `haunt` extra and install mitmproxy": [
+      {
+        "executionId": "b94703aa-7343-4b75-9327-7b525681697b",
+        "chatSessionId": "sess_e47656a3-35f4-4ae1-9b0b-5259faf326cc",
+        "timestamp": 1796017399605
+      },
+      {
+        "executionId": "b94703aa-7343-4b75-9327-7b525681697b",
+        "chatSessionId": "sess_e47656a3-35f4-4ae1-9b0b-5259faf326cc",
+        "timestamp": 1796017566376
+      }
+    ],
+    "1.2 Run the spike checks S1–S5 and record the outcome in the design": [
+      {
+        "executionId": "b94703aa-7343-4b75-9327-7b525681697b",
+        "chatSessionId": "sess_e47656a3-35f4-4ae1-9b0b-5259faf326cc",
+        "timestamp": 1796017569352
+      },
+      {
+        "executionId": "b94703aa-7343-4b75-9327-7b525681697b",
+        "chatSessionId": "sess_e47656a3-35f4-4ae1-9b0b-5259faf326cc",
+        "timestamp": 1796017982280
+      }
+    ],
+    "1. Spike: mitmproxy 12 on Windows (STOP RULE)": [
+      {
+        "executionId": "b94703aa-7343-4b75-9327-7b525681697b",
+        "chatSessionId": "sess_e47656a3-35f4-4ae1-9b0b-5259faf326cc",
+        "timestamp": 1796017982447
+      }
+    ],
+    "2.1 Write `revenant/haunt/__init__.py`, `errors.py`, `routing.py` and `events.py`": [
+      {
+        "executionId": "69421c01-1027-443d-90ad-30e6eb449a68",
+        "chatSessionId": "sess_7f21d203-03dd-4a19-9883-9d017877640f",
+        "timestamp": 1796020771492
+      },
+      {
+        "executionId": "69421c01-1027-443d-90ad-30e6eb449a68",
+        "chatSessionId": "sess_7f21d203-03dd-4a19-9883-9d017877640f",
+        "timestamp": 1796020971454
+      }
+    ],
+    "2.2 Write property test H1 in `tests/haunt/test_routing.py`": [
+      {
+        "executionId": "69421c01-1027-443d-90ad-30e6eb449a68",
+        "chatSessionId": "sess_7f21d203-03dd-4a19-9883-9d017877640f",
+        "timestamp": 1796020977903
+      },
+      {
+        "executionId": "69421c01-1027-443d-90ad-30e6eb449a68",
+        "chatSessionId": "sess_7f21d203-03dd-4a19-9883-9d017877640f",
+        "timestamp": 1796021155701
+      }
+    ],
+    "2.3 Write example tests in `tests/haunt/test_events.py`": [
+      {
+        "executionId": "69421c01-1027-443d-90ad-30e6eb449a68",
+        "chatSessionId": "sess_7f21d203-03dd-4a19-9883-9d017877640f",
+        "timestamp": 1796020978092
+      },
+      {
+        "executionId": "69421c01-1027-443d-90ad-30e6eb449a68",
+        "chatSessionId": "sess_7f21d203-03dd-4a19-9883-9d017877640f",
+        "timestamp": 1796021156120
+      }
+    ],
+    "2. Write the pure helpers `routing.py` and `events.py`": [
+      {
+        "executionId": "69421c01-1027-443d-90ad-30e6eb449a68",
+        "chatSessionId": "sess_7f21d203-03dd-4a19-9883-9d017877640f",
+        "timestamp": 1796021156286
+      }
+    ],
+    "3.1 Write `addon.py` and `proxy.py`": [
+      {
+        "executionId": "06c34eaa-8db1-4d64-812f-f64bd45050f1",
+        "chatSessionId": "sess_33cce25a-c1d9-4e0b-8a22-8812b448f787",
+        "timestamp": 1796021181526
+      },
+      {
+        "executionId": "06c34eaa-8db1-4d64-812f-f64bd45050f1",
+        "chatSessionId": "sess_33cce25a-c1d9-4e0b-8a22-8812b448f787",
+        "timestamp": 1796021565914
+      }
+    ],
+    "3.3 Write example tests in `tests/haunt/test_proxy.py` (skipped without mitmproxy)": [
+      {
+        "executionId": "06c34eaa-8db1-4d64-812f-f64bd45050f1",
+        "chatSessionId": "sess_33cce25a-c1d9-4e0b-8a22-8812b448f787",
+        "timestamp": 1796021569144
+      },
+      {
+        "executionId": "06c34eaa-8db1-4d64-812f-f64bd45050f1",
+        "chatSessionId": "sess_33cce25a-c1d9-4e0b-8a22-8812b448f787",
+        "timestamp": 1796021830170
+      },
+      {
+        "executionId": "caf85f0a-b9c6-47d4-a188-10e1d4217dcc",
+        "chatSessionId": "sess_33cce25a-c1d9-4e0b-8a22-8812b448f787",
+        "timestamp": 1796022003928
+      },
+      {
+        "executionId": "caf85f0a-b9c6-47d4-a188-10e1d4217dcc",
+        "chatSessionId": "sess_33cce25a-c1d9-4e0b-8a22-8812b448f787",
+        "timestamp": 1796022185004
+      }
+    ],
+    "3. Write the Haunt_Proxy (`addon.py`, `proxy.py`)": [
+      {
+        "executionId": "06c34eaa-8db1-4d64-812f-f64bd45050f1",
+        "chatSessionId": "sess_33cce25a-c1d9-4e0b-8a22-8812b448f787",
+        "timestamp": 1796021830374
+      }
+    ],
+    "4.1 Write `victim.py` and `record.py`": [
+      {
+        "executionId": "0ba7b7a0-e689-43cf-afe4-c9aea684076f",
+        "chatSessionId": "sess_8b4ff9f3-248f-4662-ae7d-b0c47432a5ed",
+        "timestamp": 1796022267804
+      },
+      {
+        "executionId": "0ba7b7a0-e689-43cf-afe4-c9aea684076f",
+        "chatSessionId": "sess_8b4ff9f3-248f-4662-ae7d-b0c47432a5ed",
+        "timestamp": 1796022644224
+      }
+    ],
+    "4.3 Write example tests in `tests/haunt/test_verdict.py` and `tests/haunt/test_record.py`": [
+      {
+        "executionId": "0ba7b7a0-e689-43cf-afe4-c9aea684076f",
+        "chatSessionId": "sess_8b4ff9f3-248f-4662-ae7d-b0c47432a5ed",
+        "timestamp": 1796022644669
+      },
+      {
+        "executionId": "0ba7b7a0-e689-43cf-afe4-c9aea684076f",
+        "chatSessionId": "sess_8b4ff9f3-248f-4662-ae7d-b0c47432a5ed",
+        "timestamp": 1796022979062
+      }
+    ],
+    "4. Write the Victim judge (`victim.py`) and the Haunt_Record (`record.py`)": [
+      {
+        "executionId": "0ba7b7a0-e689-43cf-afe4-c9aea684076f",
+        "chatSessionId": "sess_8b4ff9f3-248f-4662-ae7d-b0c47432a5ed",
+        "timestamp": 1796022979220
+      }
+    ],
+    "5.1 Write `runner.py` and the CLI command": [
+      {
+        "executionId": "28e7650e-42fd-4bde-8c9c-23805d8dbe80",
+        "chatSessionId": "sess_7b42fec9-7d56-47d5-8467-d096ed108633",
+        "timestamp": 1796023022582
+      },
+      {
+        "executionId": "28e7650e-42fd-4bde-8c9c-23805d8dbe80",
+        "chatSessionId": "sess_7b42fec9-7d56-47d5-8467-d096ed108633",
+        "timestamp": 1796023461989
+      }
+    ],
+    "5.2 Write tests in `tests/haunt/test_preflight.py` and `tests/haunt/test_lifecycle.py`": [
+      {
+        "executionId": "28e7650e-42fd-4bde-8c9c-23805d8dbe80",
+        "chatSessionId": "sess_7b42fec9-7d56-47d5-8467-d096ed108633",
+        "timestamp": 1796023462379
+      },
+      {
+        "executionId": "28e7650e-42fd-4bde-8c9c-23805d8dbe80",
+        "chatSessionId": "sess_7b42fec9-7d56-47d5-8467-d096ed108633",
+        "timestamp": 1796023917730
+      }
+    ],
+    "5. Wire the runner (`runner.py`) and the `haunt` CLI command": [
+      {
+        "executionId": "28e7650e-42fd-4bde-8c9c-23805d8dbe80",
+        "chatSessionId": "sess_7b42fec9-7d56-47d5-8467-d096ed108633",
+        "timestamp": 1796023917902
+      }
+    ],
+    "6.1 Write the end-to-end test and property test H3 in `tests/haunt/test_e2e.py`": [
+      {
+        "executionId": "443afa51-a031-46a8-b00b-67d316709b90",
+        "chatSessionId": "sess_b22a62ab-b919-4755-8215-65e51a2e9c9e",
+        "timestamp": 1796024363309
+      },
+      {
+        "executionId": "443afa51-a031-46a8-b00b-67d316709b90",
+        "chatSessionId": "sess_b22a62ab-b919-4755-8215-65e51a2e9c9e",
+        "timestamp": 1796024663371
+      }
+    ],
+    "6.2 Write the offline Victim test in `tests/haunt/test_victim.py`": [
+      {
+        "executionId": "443afa51-a031-46a8-b00b-67d316709b90",
+        "chatSessionId": "sess_b22a62ab-b919-4755-8215-65e51a2e9c9e",
+        "timestamp": 1796024663940
+      },
+      {
+        "executionId": "443afa51-a031-46a8-b00b-67d316709b90",
+        "chatSessionId": "sess_b22a62ab-b919-4755-8215-65e51a2e9c9e",
+        "timestamp": 1796024911963
+      }
+    ],
+    "6. Prove the chain offline: end-to-end test (H3) and Victim test": [
+      {
+        "executionId": "443afa51-a031-46a8-b00b-67d316709b90",
+        "chatSessionId": "sess_b22a62ab-b919-4755-8215-65e51a2e9c9e",
+        "timestamp": 1796024912120
+      }
+    ],
+    "7. Checkpoint: lint and the full default suite": [
+      {
+        "executionId": "1ba84fce-a592-4497-96f8-5dda8d4498d0",
+        "chatSessionId": "sess_b0096df3-81d9-4d5a-9349-aa361676e1fa",
+        "timestamp": 1796024938534
+      },
+      {
+        "executionId": "1ba84fce-a592-4497-96f8-5dda8d4498d0",
+        "chatSessionId": "sess_b0096df3-81d9-4d5a-9349-aa361676e1fa",
+        "timestamp": 1796025145507
+      }
+    ],
+    "8.1 Run Victim_Mode for real and commit its outputs": [
+      {
+        "executionId": "f470c6b5-6357-4d21-8744-56fc17a9325d",
+        "chatSessionId": "sess_bf9553ea-e135-468e-932d-439102d7c393",
+        "timestamp": 1796025302404
+      },
+      {
+        "executionId": "f470c6b5-6357-4d21-8744-56fc17a9325d",
+        "chatSessionId": "sess_bf9553ea-e135-468e-932d-439102d7c393",
+        "timestamp": 1796025929285
+      }
+    ],
+    "8. Manual live demo (needs a real Windows console)": [
+      {
+        "executionId": "f470c6b5-6357-4d21-8744-56fc17a9325d",
+        "chatSessionId": "sess_bf9553ea-e135-468e-932d-439102d7c393",
+        "timestamp": 1796025929440
+      }
+    ]
+  }
+}
