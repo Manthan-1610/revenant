@@ -104,6 +104,33 @@ skip_host=True, skip_accept_encoding=True)`, then every original header, then th
 cost: header order and repeated headers must be preserved by hand, and the event path changes from
 `response`/`error` to `request`. Task 1 picks the primary path or F and records the result in this section.
 
+**Spike results (Task 1, mitmproxy 12.3.1, Python 3.12.3, Windows).** Kept as `tests/haunt/test_spike.py` with
+`tests/haunt/spike_addon.py`; the request was `http://ichart.yahoo.com/table.csv?s=^DJI&x=%5EGSPC` via `urllib`
+`ProxyHandler`, upstream a 127.0.0.1 echo server.
+
+| # | Result | Evidence |
+|---|---|---|
+| S1 | **Pass** | Echo server saw `GET /table.csv?s=^DJI&x=%5EGSPC HTTP/1.1` (origin-form, raw `^` and `%5E`) and `Host: ichart.yahoo.com`; after the `host`/`port`/`host_header` setters `flow.request.authority` was `""`, so the `authority` fallback is not needed |
+| S2 | **Pass** | mitmdump started and listened on 127.0.0.1 with every flag of the Q1 command line plus three addon `--set` options |
+| S3 | **Pass** | `mitmproxy-ca.pem` and `mitmproxy-ca-cert.pem` appeared in the temp `confdir` at startup with no TLS traffic; the listing of `~/.mitmproxy` was unchanged, so the `HOME`/`USERPROFILE` fallback is not needed |
+| S4 | **Fail** | Upstream port closed: `error(flow)` fired (~2 s, `[WinError 1225] ... refused`), but the client got mitmproxy's own `502`, `Content-Type: text/html`, without the addon's marker. mitmproxy 12's `handle_protocol_error` sends its own error response after the `error` hook and ignores `flow.response` |
+| S5 | **Fail** | Upstream accepts and never answers: no `error(flow)` and no client response within 12 s. The only related option, `tcp_timeout` (default 600), is an idle-connection timeout, not a per-request upstream timeout |
+
+**Chosen path: fallback F.** The addon forwards routed requests itself with `http.client` (timeout 10 s) inside
+`request(flow)` and sets `flow.response`; mitmproxy never connects upstream. The spike proved F on the same
+request: the echo server saw the same request line and `Host: ichart.yahoo.com`; a closed upstream and a silent
+upstream (2 s limit in the test) both gave the addon's `502 text/plain` with its marker header. Consequences for
+`addon.py` (Task 3):
+- The routed event is emitted from `request`, not `response`/`error`; `response(flow)` and `error(flow)` serve
+  only as a safety net.
+- `request` must catch every exception for a Routed_Host and answer 502 itself. In the spike an uncaught
+  exception in `request` made mitmproxy forward the request to the original host itself, which cost a real DNS
+  lookup (`getaddrinfo failed`); this would break Req 2.2 and 2.5.
+- On Windows a refused connection to 127.0.0.1 takes about 2 s to fail (TCP retries), well inside the 10 s.
+- Headers are copied from `flow.request.headers.fields` in order (repeats kept) with `skip_host=True` and
+  `skip_accept_encoding=True`, so the original `Host` and every header go out unchanged; the reply's headers
+  are passed to `Response.make` as a list of byte pairs, keeping order and repeats.
+
 ## Architecture
 
 ```mermaid
@@ -295,7 +322,9 @@ the requirements introduction on Windows; it is not automated because it needs a
 
 ## Open Items
 
-1. Task 1 spike results S1–S5 (Q2 table). If S4 or S5 fails, fallback F replaces mitmproxy's upstream forwarding
-   and this design is updated before Task 2.
+1. ~~Task 1 spike results S1–S5 (Q2 table).~~ Closed by Task 1: S1–S3 pass, S4 and S5 fail, so fallback F
+   replaces mitmproxy's upstream forwarding (see "Spike results" under Q2). This also closes Requirements Open
+   Items 1 (CA files go into the temp `confdir`, `~/.mitmproxy` untouched: S3) and 2 (the original `Host` header
+   reaches the upstream: S1 on the primary path, and F sends the client's own `Host` header unchanged).
 2. Whether `atomic_write` from Exhume accepts a target outside `evidence/`; if not, `record.py` writes its own
    temp file + `os.replace` in `crypt/<slug>/`.

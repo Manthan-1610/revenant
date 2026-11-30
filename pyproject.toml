@@ -22,6 +22,9 @@ dev = [
     "hypothesis",
     "ruff",
 ]
+haunt = [
+    "mitmproxy>=12,<13",
+]
 
 [project.scripts]
 revenant = "revenant.cli:main"
