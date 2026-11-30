@@ -1,13 +1,13 @@
-"""Haunt Task 1 spike: mitmproxy 12 on Windows, checks S1-S3 of design Q2 and fallback F.
+"""Haunt Task 1 spike: mitmproxy 12 on Windows, checks S1-S3 of design Q2.
 
 S4 and S5 (mitmproxy's `error` hook) failed and were removed once fallback F replaced that
-path; the results are recorded in design.md. Talks only to 127.0.0.1 (Req 5.4). Skipped when mitmproxy or mitmdump is missing.
+path; fallback F is covered by test_proxy.py. The results are recorded in design.md.
+Talks only to 127.0.0.1 (Req 5.4). Skipped when mitmproxy or mitmdump is missing.
 """
 
 from __future__ import annotations
 
 import importlib.util
-import json
 import os
 import socket
 import subprocess
@@ -17,7 +17,7 @@ import time
 import urllib.error
 import urllib.request
 from collections.abc import Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -29,7 +29,6 @@ MITMDUMP = Path(sys.executable).parent / ("mitmdump.exe" if os.name == "nt" else
 ADDON = Path(__file__).resolve().parent / "spike_addon.py"
 TARGET_URL = "http://ichart.yahoo.com/table.csv?s=^DJI&x=%5EGSPC"
 TARGET_LINE = "GET /table.csv?s=^DJI&x=%5EGSPC HTTP/1.1"
-EVENT_PREFIX = "SPIKE-EVENT "
 
 pytestmark = pytest.mark.skipif(
     importlib.util.find_spec("mitmproxy") is None or not MITMDUMP.exists(),
@@ -62,48 +61,15 @@ def echo_port() -> Iterator[int]:
         server.server_close()
 
 
-@pytest.fixture
-def silent_port() -> Iterator[int]:
-    """Accepts TCP connections and never answers."""
-    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    sock.bind(("127.0.0.1", 0))
-    sock.listen(8)
-    held: list[socket.socket] = []
-    done = threading.Event()
-
-    def accept() -> None:
-        sock.settimeout(0.2)
-        while not done.is_set():
-            try:
-                conn, _ = sock.accept()
-                held.append(conn)
-            except OSError:
-                continue
-
-    thread = threading.Thread(target=accept, daemon=True)
-    thread.start()
-    try:
-        yield int(sock.getsockname()[1])
-    finally:
-        done.set()
-        thread.join(2)
-        for conn in held:
-            conn.close()
-        sock.close()
-
-
 @dataclass
 class Mitm:
     proc: subprocess.Popen[bytes]
     port: int
     confdir: Path
-    lines: list[str] = field(default_factory=list)
-
-    def events(self) -> list[dict[str, object]]:
-        return [json.loads(x[len(EVENT_PREFIX) :]) for x in self.lines if x.startswith(EVENT_PREFIX)]
+    lines: list[str]
 
 
-def _argv(port: int, confdir: Path, upstream: int, mode: str, timeout: str) -> list[str]:
+def _argv(port: int, confdir: Path, upstream: int) -> list[str]:
     # The design's exact command line (Q1), plus the spike addon's own options.
     return [
         str(MITMDUMP),
@@ -116,8 +82,6 @@ def _argv(port: int, confdir: Path, upstream: int, mode: str, timeout: str) -> l
         "--set", "termlog_verbosity=error",
         "-s", str(ADDON),
         "--set", f"spike_upstream_port={upstream}",
-        "--set", f"spike_mode={mode}",
-        "--set", f"spike_timeout={timeout}",
     ]  # fmt: skip
 
 
@@ -139,17 +103,17 @@ def _wait_listening(mitm: Mitm, timeout: float = 15.0) -> None:
 def start_mitm(tmp_path: Path) -> Iterator:
     started: list[Mitm] = []
 
-    def start(upstream: int, mode: str = "primary", timeout: str = "10") -> Mitm:
+    def start(upstream: int) -> Mitm:
         confdir = tmp_path / f"confdir{len(started)}"
         confdir.mkdir()
         port = free_port()
         proc = subprocess.Popen(
-            _argv(port, confdir, upstream, mode, timeout),
+            _argv(port, confdir, upstream),
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
         )
-        mitm = Mitm(proc, port, confdir)
+        mitm = Mitm(proc, port, confdir, [])
         started.append(mitm)
 
         def read() -> None:
@@ -194,34 +158,3 @@ def test_s1_s2_s3_forward_keeps_host_and_raw_target(start_mitm, echo_port: int) 
     assert host == "ichart.yahoo.com"  # S1: original Host restored
     assert {"mitmproxy-ca.pem", "mitmproxy-ca-cert.pem"} <= {p.name for p in mitm.confdir.iterdir()}
     assert _home_mitmproxy() == before  # S3: nothing new under ~/.mitmproxy
-
-
-def test_fallback_f_forwards_keeps_host_and_raw_target(start_mitm, echo_port: int) -> None:
-    mitm = start_mitm(echo_port, mode="self")
-    status, headers, body = _get(mitm.port, 10.0)
-    request_line, host = body.decode("latin-1").splitlines()
-    assert (status, request_line, host) == (200, TARGET_LINE, "ichart.yahoo.com")
-    assert headers["Content-Type"] == "text/plain"
-    assert [e["hook"] for e in mitm.events()] == ["self"]
-
-
-def test_fallback_f_owns_502_when_upstream_closed(start_mitm) -> None:
-    mitm = start_mitm(free_port(), mode="self")
-    status, headers, body = _get(mitm.port, 15.0)
-    assert (status, headers.get("X-Spike-Error"), headers["Content-Type"]) == (
-        502,
-        "self",
-        "text/plain",
-    )
-    assert body == b"haunt-spike: revenant unavailable\n"
-
-
-def test_fallback_f_times_out_silent_upstream(start_mitm, silent_port: int) -> None:
-    # A 2 s limit stands in for the design's 10 s to keep the suite fast.
-    mitm = start_mitm(silent_port, mode="self", timeout="2")
-    started = time.monotonic()
-    status, headers, _ = _get(mitm.port, 15.0)
-    elapsed = time.monotonic() - started
-    assert (status, headers.get("X-Spike-Error")) == (502, "self")
-    assert elapsed < 6.0
-    assert [e["hook"] for e in mitm.events()] == ["self-error"]
