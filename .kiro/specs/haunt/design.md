@@ -328,5 +328,7 @@ the requirements introduction on Windows; it is not automated because it needs a
    replaces mitmproxy's upstream forwarding (see "Spike results" under Q2). This also closes Requirements Open
    Items 1 (CA files go into the temp `confdir`, `~/.mitmproxy` untouched: S3) and 2 (the original `Host` header
    reaches the upstream: S1 on the primary path, and F sends the client's own `Host` header unchanged).
-2. Whether `atomic_write` from Exhume accepts a target outside `evidence/`; if not, `record.py` writes its own
-   temp file + `os.replace` in `crypt/<slug>/`.
+2. ~~Whether `atomic_write` from Exhume accepts a target outside `evidence/`.~~ Closed by Task 4.1:
+   `revenant.exhume.store.atomic_write(path, data)` takes any `Path`, creates its temp file in `path.parent`
+   (`tempfile.mkstemp`, prefix `.<name>.`, suffix `.tmp`), `os.replace`s it and unlinks the temp file on any
+   failure. `record.write_record` reuses it with `crypt/<slug>/haunt.json`.
