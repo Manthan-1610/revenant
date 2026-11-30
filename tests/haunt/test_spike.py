@@ -1,6 +1,7 @@
-"""Haunt Task 1 spike: mitmproxy 12 on Windows, checks S1-S5 of design Q2.
+"""Haunt Task 1 spike: mitmproxy 12 on Windows, checks S1-S3 of design Q2 and fallback F.
 
-Talks only to 127.0.0.1 (Req 5.4). Skipped when mitmproxy or mitmdump is missing.
+S4 and S5 (mitmproxy's `error` hook) failed and were removed once fallback F replaced that
+path; the results are recorded in design.md. Talks only to 127.0.0.1 (Req 5.4). Skipped when mitmproxy or mitmdump is missing.
 """
 
 from __future__ import annotations
@@ -193,25 +194,6 @@ def test_s1_s2_s3_forward_keeps_host_and_raw_target(start_mitm, echo_port: int) 
     assert host == "ichart.yahoo.com"  # S1: original Host restored
     assert {"mitmproxy-ca.pem", "mitmproxy-ca-cert.pem"} <= {p.name for p in mitm.confdir.iterdir()}
     assert _home_mitmproxy() == before  # S3: nothing new under ~/.mitmproxy
-
-
-def test_s4_primary_error_hook_response_is_ignored(start_mitm) -> None:
-    """S4 fails on mitmproxy 12.3.1: `error(flow)` fires, but the client gets mitmproxy's own 502."""
-    mitm = start_mitm(free_port())  # nothing listens there
-    status, headers, body = _get(mitm.port, 15.0)
-    assert status == 502
-    assert "X-Spike-Error" not in headers  # the response set in error(flow) never arrives
-    assert headers["Content-Type"] == "text/html"
-    assert b"haunt-spike" not in body
-    assert [e["hook"] for e in mitm.events()] == ["request", "error"]
-
-
-def test_s5_primary_silent_upstream_never_errors(start_mitm, silent_port: int) -> None:
-    """S5 fails: an upstream that accepts and never answers gives no error(flow) within 12 s."""
-    mitm = start_mitm(silent_port)
-    with pytest.raises((TimeoutError, urllib.error.URLError)):
-        _get(mitm.port, 12.0)
-    assert [e["hook"] for e in mitm.events()] == ["request"]
 
 
 def test_fallback_f_forwards_keeps_host_and_raw_target(start_mitm, echo_port: int) -> None:

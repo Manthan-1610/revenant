@@ -2,8 +2,7 @@
 
 Every plain-HTTP request is sent to `127.0.0.1:<spike_upstream_port>` with the original `Host`
 header restored. Two modes (option `spike_mode`):
-- `primary`: mitmproxy forwards the request itself (design Q2 primary path); `error(flow)` sets a
-  marked 502 response to see whether it reaches the client (S4) and logs when it fires (S5).
+- `primary`: mitmproxy forwards the request itself (design Q2 primary path, S1-S3).
 - `self`: fallback F; the addon forwards with stdlib `http.client` (timeout `spike_timeout`) and
   sets `flow.response` itself, so mitmproxy opens no upstream connection.
 
@@ -81,13 +80,6 @@ class Spike:
             _emit(hook="self-error", error=type(exc).__name__, elapsed=elapsed)
         finally:
             conn.close()
-
-    def error(self, flow: http.HTTPFlow) -> None:
-        elapsed = time.monotonic() - flow.metadata.get("spike_started", time.monotonic())
-        flow.response = http.Response.make(
-            502, b"haunt-spike: error hook\n", {"Content-Type": "text/plain", MARKER: "error"}
-        )
-        _emit(hook="error", error=str(flow.error), elapsed=elapsed)
 
 
 addons = [Spike()]
