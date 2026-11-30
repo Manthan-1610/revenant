@@ -181,7 +181,9 @@ failure type; `ReanimateError` from `wait_ready` is translated to `HauntError("r
   `HTTP_PROXY`/`http_proxy`, removes `NO_PROXY`/`no_proxy`, adds nothing else; Req 4.3), and pure
   `verdict(result, log_json, events, table, window) -> list[str]` returning the failed Req 4.4 conditions
   (empty = Alive_Verdict). Events carry a monotonic receive time so "between the Victim's start and its exit"
-  is a time-window filter.
+  is a time-window filter. The time is not a `HauntEvent` field (the addon cannot know it and the Haunt_Record
+  must not store it): the runner's reader wraps each parsed event as `events.TimedEvent(event, received)`, and
+  `verdict` takes a list of `TimedEvent`s.
 - **record.py**: `HauntRecord`; `write_record(record, slug_dir, redactor)`: `model_dump_json(indent=2)` →
   Redactor → temp file in `crypt/<slug>/` → `os.replace` (Req 5.1–5.3).
 - **runner.py**: `haunt(slug, port, victim, deps: HauntDeps) -> HauntOutcome(code, lines)`. `HauntDeps`:
