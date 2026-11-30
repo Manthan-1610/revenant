@@ -27,6 +27,9 @@ from revenant.exhume.run import exhume as run_exhume
 from revenant.exhume.store import EvidenceStore
 from revenant.exhume.verify import F19_HINT
 from revenant.exhume.verify import verify as run_verify
+from revenant.haunt.runner import DEFAULT_PORT as HAUNT_DEFAULT_PORT
+from revenant.haunt.runner import HauntDeps
+from revenant.haunt.runner import haunt as run_haunt
 from revenant.reanimate.errors import ReanimateError
 from revenant.reanimate.runner import HEADLESS, IDE_CHAT, Deps
 from revenant.reanimate.runner import reanimate as run_reanimate
@@ -154,6 +157,29 @@ def reanimate(
         raise typer.Exit(exc.code) from exc
     for line in summary.lines():
         typer.echo(redact(line))
+
+
+@app.command()
+def haunt(
+    slug: str,
+    port: Annotated[
+        str,
+        typer.Option(help="Proxy_Port on 127.0.0.1, an integer from 1 to 65535."),
+    ] = str(HAUNT_DEFAULT_PORT),
+    victim: Annotated[
+        str | None,
+        typer.Option(help="Run victims/<name>/call_dead_api.py through the proxy and judge it."),
+    ] = None,
+) -> None:
+    """Route old clients of a dead API to its revenant through a local HTTP proxy."""
+    # `port` is parsed by the runner so a bad value gets the Req 1.1 message and exit code 2.
+    outcome = run_haunt(slug, port, victim, HauntDeps(print_line=typer.echo, print_error=_echo_err))
+    if outcome.code:
+        raise typer.Exit(outcome.code)
+
+
+def _echo_err(line: str) -> None:
+    typer.echo(line, err=True)
 
 
 def _validation_message(exc: ValidationError) -> str:
