@@ -178,6 +178,31 @@ def haunt(
         raise typer.Exit(outcome.code)
 
 
+@app.command()
+def pulse(
+    slug: str,
+    url: Annotated[
+        str | None,
+        typer.Option(help="Test a running revenant at this base URL instead of starting one."),
+    ] = None,
+    examples: Annotated[int, typer.Option(min=1, help="Hypothesis examples per Property.")] = 100,
+    seed: Annotated[
+        int | None, typer.Option(min=0, help="Hypothesis seed; drawn at random when absent.")
+    ] = None,
+) -> None:
+    """Prove with property-based tests that a revenant honours the dead API's contract."""
+    # Imported here so every other command works without the `pulse` extra (Req 1.7).
+    from revenant.pulse.runner import pulse as run_pulse
+
+    outcome = run_pulse(slug, url, examples, seed)  # every line is already redacted (Req 1.6)
+    for line in outcome.lines:
+        typer.echo(line)
+    for line in outcome.errors:
+        _echo_err(line)
+    if outcome.code:
+        raise typer.Exit(outcome.code)
+
+
 def _echo_err(line: str) -> None:
     typer.echo(line, err=True)
 

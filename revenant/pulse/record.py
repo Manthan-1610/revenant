@@ -1,12 +1,14 @@
-"""Pulse_Record models: `crypt/<slug>/pulse.json` (Req 7.3, 7.4). Writing comes with the runner."""
+"""Pulse_Record: `crypt/<slug>/pulse.json` (Req 7.3-7.5): models, verdict and atomic writer."""
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Iterable, Sequence
+from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from revenant.exhume.store import atomic_write
 from revenant.pulse.query import Failure
 
 Status = Literal["pass", "fail", "gap", "not_run"]
@@ -140,3 +142,27 @@ def property_result(
         counterexample=counterexample,
         replay=replay,
     )
+
+
+PULSE_FILE = "pulse.json"
+
+
+def overall_of(statuses: Iterable[Status], flatline: bool) -> Overall:
+    """Req 7.3: `flatline` for a Flatline, `failing` when any Property failed, else `alive`."""
+    if flatline:
+        return "flatline"
+    return "failing" if "fail" in statuses else "alive"
+
+
+def exit_code_of(overall: Overall) -> int:
+    """Req 1.4, 1.5, 2.5: 0 when alive, 1 when failing or flatline."""
+    return 0 if overall == "alive" else 1
+
+
+def write_record(path: Path, record: PulseRecord, redactor: Callable[[str], str]) -> None:
+    """Redact the JSON (Req 7.5), re-validate it (redaction must keep a valid record), then
+    write it atomically, so an earlier record stays unchanged until the new one is complete
+    (Req 7.3)."""
+    text = redactor(record.model_dump_json(indent=2)) + "\n"
+    PulseRecord.model_validate_json(text)
+    atomic_write(path, text.encode("utf-8"))

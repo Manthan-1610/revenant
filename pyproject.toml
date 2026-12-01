@@ -25,6 +25,9 @@ dev = [
 haunt = [
     "mitmproxy>=12,<13",
 ]
+pulse = [
+    "hypothesis",
+]
 
 [project.scripts]
 revenant = "revenant.cli:main"
