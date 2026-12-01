@@ -141,8 +141,9 @@ def _load_index(path: Path, problems: list[str]) -> Index | None:
 
 
 def _oracle(
+    slug: str,
     contract: Contract,
-    tombstone: Tombstone,
+    tombstone: Tombstone | None,
     donor_index: DonorIndex | None,
     donor_bytes: dict[str, bytes],
     bad: set[str],
@@ -151,8 +152,14 @@ def _oracle(
 ) -> Oracle | None:
     """Build the Oracle on the verified donors only, so Contract problems are listed even when
     a donor check failed; a Demo_Request problem caused by an already reported donor failure
-    is not repeated."""
-    base = donor_index or DonorIndex(slug=tombstone.slug)
+    is not repeated. When the Tombstone failed to load, a stand-in Tombstone lets the Contract
+    checks run, and the Demo_Request problems it causes are dropped (Req 1.3)."""
+    stand_in = tombstone is None
+    if tombstone is None:
+        tombstone = Tombstone(
+            slug=slug, name=slug, died="", hosts=["-"], paths=["-"], mimetypes=["-"]
+        )
+    base = donor_index or DonorIndex(slug=slug)
     usable = base.model_copy(
         update={"entries": {s: e for s, e in base.entries.items() if s not in bad}}
     )
@@ -160,7 +167,7 @@ def _oracle(
         return build_oracle(contract, tombstone, usable, donor_bytes, error_page)
     except OracleProblems as exc:
         required = tombstone.donor_required[0] if tombstone.donor_required else None
-        caused = donor_index is None or required in bad
+        caused = stand_in or donor_index is None or required in bad
         problems.extend(
             p for p in exc.problems if not (caused and p.startswith("tombstone: donor_required"))
         )
@@ -182,9 +189,9 @@ def preflight(slug: str, url: str | None, root: Path) -> Inputs:
     evidence_root = root / "evidence" / slug
     index = _load_index(evidence_root / "index.json", problems)
     oracle = None
-    if tombstone is not None and contract is not None:
+    if contract is not None:
         oracle = _oracle(
-            contract, tombstone, donor_index, donor_bytes, bad, error_page or b"", problems
+            slug, contract, tombstone, donor_index, donor_bytes, bad, error_page or b"", problems
         )
     remote = None
     if url is not None:

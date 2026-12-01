@@ -2,15 +2,20 @@
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
 import json
 import shutil
+import tempfile
 from pathlib import Path
+from unittest import mock
 
 import pytest
+from hypothesis import assume, given, settings
+from hypothesis import strategies as st
 
 from revenant.pulse.errors import PulseError
-from revenant.pulse.preflight import RemoteSpec, parse_url, preflight
+from revenant.pulse.preflight import INSTALL_HINT, RemoteSpec, parse_url, preflight
 
 REPO = Path(__file__).resolve().parents[2]
 SLUG = "yahoo-finance-ichart"
@@ -92,6 +97,18 @@ def test_missing_tombstone_and_contract(root: Path) -> None:
     assert any("contract.json" in p for p in problems)
 
 
+def test_missing_tombstone_still_checks_contract(root: Path) -> None:
+    (root / "tombstones" / f"{SLUG}.toml").unlink()
+    contract_path = root / "crypt" / SLUG / "contract.json"
+    contract = json.loads(contract_path.read_text("utf-8"))
+    contract["months"]["indexing"] = "undetermined"
+    contract_path.write_text(json.dumps(contract), "utf-8")
+    problems = _problems(root)
+    assert len(problems) == 2, problems
+    assert any(f"{SLUG}.toml" in p for p in problems)
+    assert any("months.indexing" in p and "undetermined" in p for p in problems)
+
+
 def test_missing_hypothesis_names_install_command(
     root: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -110,6 +127,135 @@ def test_bad_url_named(root: Path) -> None:
     assert _problems(root, "ftp://example.org") == [
         "--url 'ftp://example.org': needs scheme http or https, a host, and no query or fragment"
     ]
+
+
+@pytest.fixture(scope="module")
+def template(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """A pristine minimal tree: only the files preflight reads."""
+    base = tmp_path_factory.mktemp("p9-template")
+    (base / "tombstones").mkdir()
+    shutil.copy2(REPO / "tombstones" / f"{SLUG}.toml", base / "tombstones")
+    slug_dir = base / "crypt" / SLUG
+    shutil.copytree(REPO / "crypt" / SLUG / "donor", slug_dir / "donor")
+    for name in ("contract.json", "error-404.html", "server.py"):
+        shutil.copy2(REPO / "crypt" / SLUG / name, slug_dir / name)
+    (base / "evidence" / SLUG).mkdir(parents=True)
+    shutil.copy2(REPO / "evidence" / SLUG / "index.json", base / "evidence" / SLUG)
+    return base
+
+
+DONOR_FILES = {"AAPL": "AAPL.csv", "MSFT": "MSFT.csv", "YHOO": "YHOO.csv", "^GSPC": "%5EGSPC.csv"}
+BAD_URLS = ["ftp://example.org", "127.0.0.1:8000", "http://", "http://example.org?s=AAPL"]
+
+
+@st.composite
+def breakages(draw: st.DrawFn) -> dict[str, object]:
+    """A subset of breakages; mutually exclusive ones share one key."""
+    donors = draw(st.sampled_from([None, "missing_index", "files"]))
+    files: dict[str, str] = {}
+    if donors == "files":
+        files = draw(
+            st.dictionaries(
+                st.sampled_from(sorted(DONOR_FILES)),
+                st.sampled_from(["missing", "tampered"]),
+                min_size=1,
+            )
+        )
+    return {
+        "tombstone": draw(st.sampled_from([None, "missing", "invalid"])),
+        "contract": draw(st.sampled_from([None, "missing", "invalid", "months"])),
+        "donor_index_missing": donors == "missing_index",
+        "donor_files": files,
+        "error_page": draw(st.booleans()),
+        "evidence_index": draw(st.booleans()),
+        "url": draw(st.sampled_from([None, "http://127.0.0.1:8000", *BAD_URLS])),
+        "server": draw(st.booleans()),
+        "hypothesis": draw(st.booleans()),
+    }
+
+
+def _break(root: Path, b: dict[str, object]) -> list[str]:
+    """Inject the breakages into `root`; return one expected substring per breakage."""
+    slug_dir = root / "crypt" / SLUG
+    expected: list[str] = []
+    tombstone = root / "tombstones" / f"{SLUG}.toml"
+    if b["tombstone"] == "missing":
+        tombstone.unlink()
+    elif b["tombstone"] == "invalid":
+        tombstone.write_text("slug = [\n", "utf-8")
+    if b["tombstone"]:
+        expected.append(f"{SLUG}.toml")
+    contract = slug_dir / "contract.json"
+    if b["contract"] == "missing":
+        contract.unlink()
+        expected.append(contract.as_posix())
+    elif b["contract"] == "invalid":
+        contract.write_text("{}", "utf-8")
+        expected.append(contract.as_posix())
+    elif b["contract"] == "months":
+        data = json.loads(contract.read_text("utf-8"))
+        data["months"]["indexing"] = "undetermined"
+        contract.write_text(json.dumps(data), "utf-8")
+        expected.append("months.indexing: 'undetermined'")
+    if b["donor_index_missing"]:
+        (slug_dir / "donor" / "index.json").unlink()
+        expected.append((slug_dir / "donor" / "index.json").as_posix())
+    files = b["donor_files"]
+    assert isinstance(files, dict)
+    for symbol, kind in files.items():
+        file = slug_dir / "donor" / DONOR_FILES[symbol]
+        if kind == "missing":
+            file.unlink()
+        else:
+            file.write_bytes(b"tampered\n")
+        expected.append(file.as_posix())
+    if b["error_page"]:
+        (slug_dir / "error-404.html").unlink()
+        expected.append((slug_dir / "error-404.html").as_posix())
+    if b["evidence_index"]:
+        (root / "evidence" / SLUG / "index.json").unlink()
+        expected.append((root / "evidence" / SLUG / "index.json").as_posix())
+    if b["url"] in BAD_URLS:
+        expected.append(f"--url {b['url']!r}")
+    if b["server"]:
+        (slug_dir / "server.py").unlink()
+        if b["url"] is None:
+            expected.append((slug_dir / "server.py").as_posix())
+    if b["hypothesis"]:
+        expected.append(INSTALL_HINT)
+    return expected
+
+
+# Feature: pulse, Property 9 (P9): Preflight lists every failed check and touches nothing
+@settings(max_examples=100, deadline=None)
+@given(b=breakages())
+def test_p9_preflight_lists_every_failure_and_touches_nothing(
+    template: Path, b: dict[str, object]
+) -> None:
+    """**Validates: Requirements 1.2, 1.3**"""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp) / "tree"
+        shutil.copytree(template, root)
+        expected = _break(root, b)
+        assume(expected)
+        before = _snapshot(root)
+        real = importlib.util.find_spec
+
+        def find_spec(name: str, *args: object) -> object:
+            return None if name == "hypothesis" else real(name, *args)
+
+        with contextlib.ExitStack() as stack:
+            if b["hypothesis"]:
+                stack.enter_context(mock.patch.object(importlib.util, "find_spec", find_spec))
+            with pytest.raises(PulseError) as info:
+                preflight(SLUG, b["url"], root)  # type: ignore[arg-type]
+        assert info.value.stage == "preflight"
+        assert info.value.code == 2
+        lines = info.value.message.splitlines()
+        assert len(lines) == len(expected), (expected, lines)
+        for needle in expected:
+            assert sum(needle in line for line in lines) == 1, (needle, lines)
+        assert _snapshot(root) == before
 
 
 @pytest.mark.parametrize(
