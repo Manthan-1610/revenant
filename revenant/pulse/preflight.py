@@ -26,15 +26,25 @@ INSTALL_HINT = 'pip install -e ".[pulse]"'
 
 @dataclass(frozen=True)
 class RemoteSpec:
-    """A Remote_Target base: scheme, host and port (default port filled)."""
+    """A Remote_Target base: scheme, host, port (default filled) and path prefix.
+
+    `path` has no trailing slash and is "" for the root, so a request goes to
+    `base()` + the Contract endpoint path (`/table.csv`).
+    """
 
     scheme: str
     host: str
     port: int
+    path: str
 
     def display(self) -> str:
+        """`scheme://host:port`, never the path: the Pulse_Record `target` (Req 7.3)."""
         host = f"[{self.host}]" if ":" in self.host else self.host
         return f"{self.scheme}://{host}:{self.port}"
+
+    def base(self) -> str:
+        """`scheme://host:port<path>`, the prefix of every request URL (Req 2.2)."""
+        return self.display() + self.path
 
 
 @dataclass(frozen=True)
@@ -53,7 +63,10 @@ class Inputs:
 
 
 def parse_url(text: str) -> RemoteSpec | None:
-    """A Remote_Target base URL, or None unless scheme http/https, a host, no query, no fragment."""
+    """A Remote_Target base URL, or None unless scheme http/https, a host, no query, no fragment.
+
+    The path is kept as a prefix with trailing slashes removed ("" for the root).
+    """
     try:
         parts = urlsplit(text)
         port = parts.port
@@ -65,7 +78,8 @@ def parse_url(text: str) -> RemoteSpec | None:
         return None
     if "?" in text or "#" in text:  # an empty query or fragment is still one
         return None
-    return RemoteSpec(scheme, host, port if port is not None else DEFAULT_PORTS[scheme])
+    port = port if port is not None else DEFAULT_PORTS[scheme]
+    return RemoteSpec(scheme, host, port, parts.path.rstrip("/"))
 
 
 def _validation(exc: ValidationError) -> str:

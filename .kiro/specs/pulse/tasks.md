@@ -23,8 +23,8 @@ Reused, imported and never copied: `free_port`, `serve`, `wait_ready`, `stop`, `
 Tests use pytest and Hypothesis in `tests/pulse/`. The default `-m 'not live'` suite talks only to 127.0.0.1 and
 sends no Wayback request (Req 8.7). Every test that runs the Pulse_Runner on the real inputs copies `tombstones/`,
 `crypt/<slug>/` and `evidence/<slug>/` (without `cdx/`) into `tmp_path` and passes `PulseDeps(root=tmp_path)`.
-Each property test carries the comment `# Feature: pulse, Property <n> (P<n>): <title>`; P1 to P10 and P12 use
-`@settings(max_examples=100)`, P11 uses `max_examples=10, deadline=None` with `--examples 5` per run (design,
+Each property test carries the comment `# Feature: pulse, Property <n> (P<n>): <title>`; P1 to P8, P10 and P12 use
+`@settings(max_examples=100)`, P9 uses `max_examples=20, deadline=None` to stay within 3 s of the 60 s budget, P11 uses `max_examples=10, deadline=None` with `--examples 5` per run (design,
 Testing Strategy). These tests use pytest's normal Hypothesis settings; only the runner under test uses
 `PULSE_SETTINGS`.
 
@@ -47,46 +47,47 @@ Testing Strategy). These tests use pytest's normal Hypothesis settings; only the
 
 ## Tasks
 
-- [ ] 1. Write the pure Oracle (`patterns.py`, `query.py`, `oracle.py`)
-  - [ ] 1.1 Write `revenant/pulse/__init__.py`, `patterns.py` and `query.py`
+- [x] 1. Write the pure Oracle (`patterns.py`, `query.py`, `oracle.py`)
+  - [x] 1.1 Write `revenant/pulse/__init__.py`, `patterns.py` and `query.py`
     - `patterns.py` (no hypothesis): `YAHOO_NUMBER_RE` with a comment citing F23 and the Autopsy glossary (6 decimals, trailing zeros stripped, at least 2 kept); `VOLUME_RE` (F24); `NUMBER_PATTERNS = {"yahoo": YAHOO_NUMBER_RE}`; `media_type(content_type)` per the glossary Media_Type
     - `query.py`: `Query(pairs)` with `encode()` (values joined as stored, already in wire spelling) and `get(name)` (`urllib.parse.unquote`); `path_query(oracle, q)`; frozen dataclasses `Observed(status, headers, body)` and `Failure(request, expected, observed)`
     - Create `tests/pulse/__init__.py`
     - _Requirements: 3.4, 3.5, 4.5_
-  - [ ] 1.2 Write property test P3 in `tests/pulse/test_patterns.py`
+  - [x] 1.2 Write property test P3 in `tests/pulse/test_patterns.py`
     - **Property 3 (P3): The number patterns accept exactly the Yahoo spellings**: for any non-negative `Decimal` with at most 6 decimals `YAHOO_NUMBER_RE` matches `yahoo_number(v)`, and every matched string round-trips through `yahoo_number(Decimal(x))`; `VOLUME_RE` matches `str(n)` exactly when `n > 0`, matches `000`, and rejects every other leading-zero spelling
     - Examples, verbatim from Req 8.4: `60.860001`, `61.18`, `52.00`, `000`, `12345` match; `52.100`, `52.1`, `52`, `0`, `0123` do not
     - **Validates: Requirements 4.5, 8.4**
-  - [ ] 1.3 Write `oracle.py`
+  - [x] 1.3 Write `oracle.py`
     - `build_oracle(contract, tombstone, donor_index, donor_bytes, error_page) -> Oracle`, raising `OracleProblems(list[str])` that names every missing or conflicting Contract field of Req 3.3; reads only the fields of Req 3.2 and no server code (Req 3.1)
     - `select_number_hypothesis` and `zero_volume_rule` exactly per Req 3.4, 3.5 (no name, two names, or a name other than `yahoo` → problem); `Donor` (lines and dates in file order, `oldest`, `newest`); `resolved_range`, `expected_rows`, `donor_for` (percent-decoded exact match), `is_lowercase_variant`, `demo_query` (first `donor_required` over `donor_cover`, else `s` only)
     - `g_values` and donor symbols are `sorted`; no iteration over an unordered `set` or `dict` (design D1)
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6_
-  - [ ] 1.4 Write property test P1 in `tests/pulse/test_oracle.py`
+  - [x] 1.4 Write property test P1 in `tests/pulse/test_oracle.py`
     - **Property 1 (P1): Resolved_Range and expected rows match a naive reference**: for any fixture donor (random newest-first trading dates, Yahoo_Number values, `000` volumes), any Month_Offset (0 or 1) and any query whose `a`–`f` are each a valid value, empty or absent, `resolved_range` and `expected_rows` equal a naive reference byte for byte in file order; a start after the end gives no rows
     - **Validates: Requirements 3.6, 8.4**
-  - [ ] 1.5 Write property test P4 in `tests/pulse/test_oracle.py`
+  - [x] 1.5 Write property test P4 in `tests/pulse/test_oracle.py`
     - **Property 4 (P4): Oracle derivation reads only the listed Contract fields**: for any Contract variant (random `numbers[]` tables, Header_Variant year ties, `date_formats[]` with or without a tie at the greatest `last_year`, empty or present `content_types[]` and 404 media types), `build_oracle` returns the values of Req 3.3–3.5 or raises `OracleProblems` naming exactly the missing or conflicting fields; changing a field not listed in Req 3.2 leaves the Oracle equal
     - **Validates: Requirements 3.2, 3.3, 3.4, 3.5**
-  - [ ] 1.6 Write example tests in `tests/pulse/test_oracle.py`
+  - [x] 1.6 Write example tests in `tests/pulse/test_oracle.py`
     - Resolved_Range for full, start-only, end-only, `s_only` and `empty_range` requests under both Month_Offsets
     - On today's Contract: Newest_Daily_Header `Date,Open,High,Low,Close,Volume,Adj Close`, row-date format `%Y-%m-%d`, Number_Hypothesis `yahoo`, zero Volume `000`; each exit-2 case of Req 3.4 (no name, two names, `fixed2` selected) and Req 3.5 (`volume_zero_other` > 0, `volume_zero_000` = 0) raises `OracleProblems` naming the problem
     - `demo_query` gives `s=AAPL&a=0&b=4&c=2016&d=0&e=8&f=2016&g=d&ignore=.csv`; `^GSPC` and `%5EGSPC` both find the `^GSPC` donor
     - _Requirements: 3.3, 3.4, 3.5, 3.6, 8.4_
 
-- [ ] 2. Write the errors, the record models and the preflight (`errors.py`, `record.py`, `preflight.py`)
-  - [ ] 2.1 Write `errors.py` and the models in `record.py`
+- [x] 2. Write the errors, the record models and the preflight (`errors.py`, `record.py`, `preflight.py`)
+  - [x] 2.1 Write `errors.py` and the models in `record.py`
     - `errors.py`: `PulseError(stage, message, code)` with stages `preflight`, `target`, `pulse`; `PropertyFailure(failure: Failure)` as an `AssertionError` subclass
     - `record.py` models only (writing comes in task 6): `Status`, `Counterexample` (each string cut to 1000 characters), `ReplaySummary`, `PropertyResult` (validator: `counterexample` set exactly when status is `fail`; `exclude_if` drops absent `counterexample` and `replay`), `Beat`, `PulseRecord` (validator: `overall`, `failed`, `gaps` agree with `properties`; exactly PL1..PL8 in order), all `ConfigDict(extra="forbid", frozen=True)`
     - _Requirements: 7.3, 7.4_
-  - [ ] 2.2 Write `preflight.py`
+  - [x] 2.2 Write `preflight.py`
     - `preflight(slug, url, root) -> Inputs`: runs every check of Req 1.2, collects all failures and raises `PulseError("preflight", ..., 2)` with one line per failure naming its path or value; calls `build_oracle`, so Contract problems of Req 3.3–3.5 are listed with the others; starts no process, opens no socket, writes no file
     - SHA-256 of each Donor_File against its entry; `hypothesis` checked with `importlib.util.find_spec` (no import), message naming `pip install -e ".[pulse]"`; `server.py` required only without `--url`
-    - `parse_url(text) -> RemoteSpec | None`: scheme `http`/`https`, a host, no query, no fragment; default port filled; `display()` gives `scheme://host:port`
+    - `parse_url(text) -> RemoteSpec | None`: scheme `http`/`https`, a host, no query, no fragment (an empty `?` or `#` is also rejected); default port filled; `RemoteSpec(scheme, host, port, path)` where `path` is the URL path with trailing slashes removed (`""` for the root); `display()` gives `scheme://host:port` with no path (the Pulse_Record `target`); `base()` gives `display() + path`
     - _Requirements: 1.2, 1.3, 2.2, 3.3, 3.4, 3.5_
-  - [ ] 2.3 Write property test P9 in `tests/pulse/test_preflight.py`
+  - [x] 2.3 Write property test P9 in `tests/pulse/test_preflight.py`
     - **Property 9 (P9): Preflight lists every failed check and touches nothing**: for any subset of injected breakages of a `tmp_path` input tree (missing or invalid Tombstone or Contract, wrong `months.indexing`, missing Donor_Index, a missing Donor_File, a SHA-256 mismatch, missing Error_Page or Evidence_Index, a bad `--url`, a missing `server.py` without `--url`, `find_spec("hypothesis")` patched to None), `preflight` raises with code 2 and one line per breakage naming its path or value, and the tree is unchanged
     - Example: the missing-`hypothesis` line names `pip install -e ".[pulse]"`
+    - `max_examples=20, deadline=None`; must take at most 3 s
     - **Validates: Requirements 1.2, 1.3**
 
 - [ ] 3. Write the PL6 classification and replay judge (`replay.py`)
@@ -109,12 +110,12 @@ Testing Strategy). These tests use pytest's normal Hypothesis settings; only the
 
 - [ ] 4. Write the Target lifecycle (`target.py`)
   - [ ] 4.1 Write `revenant/pulse/target.py`
-    - `HttpTarget(base, transport=None, on_send=None, max_beats=300)`: one `httpx.Client(trust_env=False, follow_redirects=False, timeout=httpx.Timeout(10.0))`; `get(path_query, prop_id) -> Observed | None` streams the body and enforces a 10 s wall-clock deadline between chunks (design D5); URL built as a string so `^`, `%5E` and `%5e` reach the Target as written; appends a Beat (status `None` for no response) while fewer than 300 exist; `send_demo(query)` sends without a Beat
+    - `HttpTarget(base, transport=None, on_send=None, max_beats=300)`: one `httpx.Client(trust_env=False, follow_redirects=False, timeout=httpx.Timeout(10.0))`; `get(path_query, prop_id) -> Observed | None` streams the body and enforces a 10 s wall-clock deadline between chunks (design D5); URL built as a string, `RemoteSpec.base()` + `endpoint_path` + `?` + query (path prefix kept), so `^`, `%5E` and `%5e` reach the Target as written; appends a Beat (status `None` for no response) while fewer than 300 exist; `send_demo(query)` sends without a Beat
     - `start_local(slug_dir, root, limits) -> LocalTarget` via `free_port`, `serve`, `wait_ready` (30 s); a `ReanimateError` becomes `Flatline(reason)`; `LocalTarget.stop()` calls `check.stop` (10 s, then kill); no second launcher
     - `check_donor(observed, oracle) -> str | None`: the "target serves different donor data" message with both values (`absent` for no header) for a Remote_Target Demo_Request (Req 2.4)
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 7.4_
   - [ ] 4.2 Write property test P12 in `tests/pulse/test_target.py`
-    - **Property 12 (P12): Request URLs reach the Target as generated**: for any base URL accepted by `parse_url` and any `Query` (raw `^`, `%5E`/`%5e`, empty values, absent parameters), the request `HttpTarget` sends through an `httpx.MockTransport` has the base's scheme, host and port, path `endpoint_path` and raw query `Query.encode()`, and decoding each value gives the generated value; every string `parse_url` rejects lacks an `http`/`https` scheme or a host, or carries a query or fragment
+    - **Property 12 (P12): Request URLs reach the Target as generated**: for any base URL accepted by `parse_url` and any `Query` (raw `^`, `%5E`/`%5e`, empty values, absent parameters), the request `HttpTarget` sends through an `httpx.MockTransport` has the base's scheme, host and port, path `<base path> + endpoint_path` and raw query `Query.encode()`, and decoding each value gives the generated value; the base-URL generator includes URLs with and without a path prefix and trailing slash; every string `parse_url` rejects lacks an `http`/`https` scheme or a host, or carries a query or fragment
     - **Validates: Requirements 2.2, 4.1**
   - [ ] 4.3 Write example tests in `tests/pulse/test_target.py`
     - A 127.0.0.1 socket that accepts and never answers gives `None` after an injected short deadline and a Beat with `status_code: null`; the 301st request adds no Beat; `send_demo` adds no Beat

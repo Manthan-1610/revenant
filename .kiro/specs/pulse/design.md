@@ -143,7 +143,8 @@ Pulse_Record (the earlier one stays).
 `get(path_query, prop_id)` streams the response and checks a 10 s wall-clock deadline between chunks, because
 httpx's timeout is per operation, not per response (Req 2.6: "no response within 10 seconds"). It returns
 `Observed(status, headers: list[tuple[str, str]], body: bytes)` or `None`, and appends a Beat while fewer than 300
-exist (Req 7.4). The URL is `base + endpoint_path + "?" + query` built as a string; httpx 0.28 sends it unchanged.
+exist (Req 7.4). The URL is `base + endpoint_path + "?" + query` built as a string, where `base` is `RemoteSpec.base()` (scheme,
+host, port and path prefix) or `http://127.0.0.1:<port>` for a Local_Target; httpx 0.28 sends it unchanged.
 
 ## Architecture
 
@@ -188,7 +189,10 @@ failure type. Only `strategies.py`, `engine.py` and `properties.py` import `hypo
   `RemoteSpec | None`. Hashes are SHA-256 of the file bytes. `hypothesis` is checked with
   `importlib.util.find_spec("hypothesis")` and the message names `pip install -e ".[pulse]"`.
   `parse_url(text) -> RemoteSpec | None`: `urlsplit`; scheme `http`/`https`, a host, no query, no fragment;
-  `RemoteSpec(scheme, host, port)` with the default port filled; `display()` = `scheme://host:port`.
+  `RemoteSpec(scheme, host, port, path)` with the default port filled; `path` is the URL path with trailing
+  slashes removed, `""` for the root (`https://demo.example.org/revenant/` gives `/revenant`); `display()` =
+  `scheme://host:port` with no path (the Pulse_Record `target`, Req 7.3); `base()` = `display() + path`.
+  A query or fragment, including an empty `?` or `#`, is still rejected.
   `build_oracle` runs inside preflight, so Contract problems (Req 3.3–3.5) are listed with the others.
 - **oracle.py** (pure, no hypothesis, no server code):
   - `build_oracle(contract, tombstone, donor_index, donor_bytes, error_page) -> Oracle`, raising
@@ -466,9 +470,10 @@ Beat `ms`.
 
 For any base URL accepted by `parse_url` and any generated `Query` (raw `^`, percent-encoded `%5E`/`%5e`, empty
 values, absent parameters), the URL `HttpTarget` sends has the base's scheme, host and port, path
-`endpoint_path`, and a raw query equal to `Query.encode()`, and percent-decoding each value gives back the
+`<base path> + endpoint_path` (the base path with trailing slashes removed), and a raw query equal to `Query.encode()`, and percent-decoding each value gives back the
 generated value; for any string `parse_url` rejects, the scheme is not `http`/`https`, the host is missing, or a
-query or fragment is present.
+query or fragment is present. The base-URL generator includes URLs with and without a path prefix and with and
+without a trailing slash.
 
 **Validates: Requirements 2.2, 4.1**
 
@@ -492,7 +497,8 @@ Failures print `error: <stage>: <message>` to stderr through the Redactor; stage
 
 ## Testing Strategy
 
-pytest + Hypothesis. Pure properties P1–P10 and P12 use `@settings(max_examples=100)`; P11 runs whole Pulse
+pytest + Hypothesis. Pure properties P1–P8, P10 and P12 use `@settings(max_examples=100)`; P9 uses
+`max_examples=20, deadline=None` so it stays within 3 s of the 60 s test budget; P11 runs whole Pulse
 runs per example, so it uses `max_examples=10` with `--examples 5` per run and `deadline=None` (a deliberate
 exception to the 100-iteration default). One test per property, tagged
 `# Feature: pulse, Property <n> (P<n>): <title>`. These tests use pytest's normal Hypothesis settings, not

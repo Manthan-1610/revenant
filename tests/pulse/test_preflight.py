@@ -63,7 +63,7 @@ def test_committed_inputs_pass(root: Path) -> None:
 def test_url_given_does_not_need_server(root: Path) -> None:
     (root / "crypt" / SLUG / "server.py").unlink()
     inputs = preflight(SLUG, "http://127.0.0.1:8000", root)
-    assert inputs.remote == RemoteSpec("http", "127.0.0.1", 8000)
+    assert inputs.remote == RemoteSpec("http", "127.0.0.1", 8000, "")
 
 
 def test_every_failure_listed(root: Path) -> None:
@@ -227,7 +227,8 @@ def _break(root: Path, b: dict[str, object]) -> list[str]:
 
 
 # Feature: pulse, Property 9 (P9): Preflight lists every failed check and touches nothing
-@settings(max_examples=100, deadline=None)
+# 20 examples keep P9 within its 3 s share of the 60 s test budget (tasks.md, Execution rules).
+@settings(max_examples=20, deadline=None)
 @given(b=breakages())
 def test_p9_preflight_lists_every_failure_and_touches_nothing(
     template: Path, b: dict[str, object]
@@ -259,19 +260,25 @@ def test_p9_preflight_lists_every_failure_and_touches_nothing(
 
 
 @pytest.mark.parametrize(
-    ("text", "expected"),
+    ("text", "display", "path"),
     [
-        ("http://127.0.0.1:8000", "http://127.0.0.1:8000"),
-        ("http://localhost", "http://localhost:80"),
-        ("https://revenant.example.org/", "https://revenant.example.org:443"),
-        ("HTTP://Example.ORG:9", "http://example.org:9"),
-        ("http://[::1]:8080", "http://[::1]:8080"),
+        ("http://127.0.0.1:8000", "http://127.0.0.1:8000", ""),
+        ("http://localhost", "http://localhost:80", ""),
+        ("https://revenant.example.org/", "https://revenant.example.org:443", ""),
+        ("HTTP://Example.ORG:9", "http://example.org:9", ""),
+        ("http://[::1]:8080", "http://[::1]:8080", ""),
+        ("https://demo.example.org/revenant", "https://demo.example.org:443", "/revenant"),
+        ("https://demo.example.org/revenant/", "https://demo.example.org:443", "/revenant"),
+        ("http://127.0.0.1:9000/a/b//", "http://127.0.0.1:9000", "/a/b"),
     ],
 )
-def test_parse_url_accepts(text: str, expected: str) -> None:
+def test_parse_url_accepts(text: str, display: str, path: str) -> None:
     spec = parse_url(text)
     assert spec is not None
-    assert spec.display() == expected
+    assert spec.display() == display  # the Pulse_Record target never carries the path
+    assert spec.path == path
+    assert spec.base() == display + path
+    assert not spec.path.endswith("/")
 
 
 @pytest.mark.parametrize(
@@ -285,6 +292,8 @@ def test_parse_url_accepts(text: str, expected: str) -> None:
         "http://example.org?s=AAPL",
         "http://example.org/?",
         "http://example.org#top",
+        "http://example.org/revenant?s=AAPL",
+        "http://example.org/revenant/#top",
         "http://example.org:notaport",
     ],
 )
