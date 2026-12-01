@@ -6,14 +6,21 @@ Pure: no server and no network. The committed Oracle is read only.
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
+from datetime import date
 
 import pytest
+from hypothesis import event, given, settings
+from hypothesis import strategies as st
 
+from revenant.autopsy.body import yahoo_number
 from revenant.pulse import judges as j
-from revenant.pulse.oracle import Oracle
+from revenant.pulse.oracle import Donor, Oracle
 from revenant.pulse.query import Failure, Observed, Query
+from revenant.pulse.strategies import daily_requests, unknown_symbols
+from revenant.reanimate.record import DonorEntry
 from tests.pulse.fixtures import defects
-from tests.pulse.fixtures.defects import committed_oracle, reference, respond
+from tests.pulse.fixtures.defects import DEFECTS, committed_oracle, reference, respond
 
 Judge = Callable[[Oracle, Query, Observed | None], Failure | None]
 JUDGES: dict[str, Judge] = {
@@ -191,3 +198,126 @@ def test_unknown_200_fails_only_pl5(oracle: Oracle) -> None:
 def test_transforms_recompute_content_length(oracle: Oracle) -> None:
     observed = respond(oracle, "fixed6_prices")(oracle.demo)
     assert j.header_values(observed, "content-length") == [str(len(observed.body))]
+
+
+# --- Property 5 ----------------------------------------------------------------------------
+
+# Req 8.2 at the judge level (PL1-PL5; PL6 is replay, tested in test_replay.py).
+DEFECT_FAILS: dict[str, set[str]] = {
+    "oldest_first": {"PL2"},
+    "one_indexed_months": {"PL3"},
+    "fixed6_prices": {"PL4"},
+    "unknown_200": {"PL5"},
+    "dropped_row": {"PL3"},
+    "wrong_header": {"PL1"},
+}
+# Req 8.2: "PL1 unconstrained" for one_indexed_months (a shifted month can empty the range).
+UNCONSTRAINED: dict[str, set[str]] = {"one_indexed_months": {"PL1"}}
+P5_DEFECTS = tuple(sorted(d for d in DEFECTS if d != "none"))
+
+# Distinct after lower(); AAPL lets `dropped_row` (AAPL 2016-01-06) hit fixture donors too.
+P5_SYMBOLS = ("AAPL", "^GSPC", "msft", "Brk.B", "7203.T")
+DROPPED_DATE = date(2016, 1, 6)
+p5_days = st.dates(min_value=date(2015, 10, 1), max_value=date(2016, 3, 31)).filter(
+    lambda d: d.weekday() < 5
+)
+prices = st.decimals(
+    min_value=0, max_value=1000, places=6, allow_nan=False, allow_infinity=False
+).map(yahoo_number)
+volumes = st.one_of(st.just("000"), st.integers(1, 10**9).map(str))
+
+
+@st.composite
+def p5_donor(draw: st.DrawFn, symbol: str) -> Donor:
+    """A donor with newest-first trading dates, Yahoo_Number prices and `000` or positive volumes."""
+    days = draw(st.sets(p5_days, min_size=1, max_size=15))
+    if symbol == "AAPL":
+        days.add(DROPPED_DATE)
+    dates = sorted(days, reverse=True)
+    lines = []
+    for d in dates:
+        o, h, lo, c, adj = (draw(prices) for _ in range(5))
+        lines.append(f"{d.isoformat()},{o},{h},{lo},{c},{draw(volumes)},{adj}".encode())
+    entry = DonorEntry(
+        symbol=symbol,
+        file="TEST.csv",
+        source_url="http://ichart.yahoo.com/table.csv?s=TEST",
+        host="ichart.yahoo.com",
+        served_timestamp="20161013060742",
+        sha256="0" * 64,
+        rows=len(dates),
+        first_date=dates[-1].isoformat(),
+        last_date=dates[0].isoformat(),
+    )
+    header_value = f"wayback:{entry.host}/{entry.served_timestamp}"
+    return Donor(entry, header_value, tuple(lines), tuple(dates))
+
+
+@st.composite
+def p5_fixture_oracles(draw: st.DrawFn) -> Oracle:
+    """The committed Oracle with fixture donors and either Month_Offset (0 or 1)."""
+    # AAPL is always a donor, so `dropped_row` changes a fair share of responses.
+    others = draw(st.lists(st.sampled_from(P5_SYMBOLS[1:]), max_size=2, unique=True))
+    donors = {s: draw(p5_donor(s)) for s in sorted(("AAPL", *others))}
+    offset = draw(st.sampled_from((0, 1)))
+    return replace(committed_oracle(), donors=donors, month_offset=offset)
+
+
+# Fixture donors only: the committed donors (5,163 to 16,755 rows) make one full-range example
+# cost ~250 ms across 28 judge calls; the committed Oracle is covered by the examples above.
+p5_oracles = p5_fixture_oracles()
+
+
+def _p5_failed(oracle: Oracle, query: Query, observed: Observed | None) -> set[str]:
+    return {pid for pid, judge in JUDGES.items() if judge(oracle, query, observed) is not None}
+
+
+# Feature: pulse, Property 5 (P5): Each judge catches its defect and only its defect
+@settings(max_examples=100)
+@given(p5_oracles, st.data())
+def test_p5_daily_judges_catch_only_their_defect(oracle: Oracle, data: st.DataObject) -> None:
+    """**Validates: Requirements 2.6, 4.1, 4.2, 4.3, 4.5, 8.2**"""
+    query = data.draw(daily_requests(oracle))
+    ref = reference(oracle, query)
+    assert _p5_failed(oracle, query, ref) == set()
+    for judge in JUDGES.values():
+        failure = judge(oracle, query, None)
+        assert failure is not None and failure.observed == j.NO_RESPONSE
+    for defect in P5_DEFECTS:
+        observed = respond(oracle, defect)(query)
+        failed = _p5_failed(oracle, query, observed) - UNCONSTRAINED.get(defect, set())
+        event(f"{defect}: {'unchanged' if observed == ref else 'changed'}")
+        if observed == ref:
+            assert failed == set(), defect
+            continue
+        want = DEFECT_FAILS[defect] & JUDGES.keys()
+        if defect == "one_indexed_months" and observed.status != 200:
+            # The shifted range holds no Donor_Date: a 404 that PL3 skips (it judges 200s
+            # only) and only the unconstrained PL1 sees.
+            assert ref.status == 200
+            want = set()
+        assert failed == want, (defect, query.encode())
+
+
+# Feature: pulse, Property 5 (P5): Each judge catches its defect and only its defect
+@settings(max_examples=100)
+@given(p5_oracles, st.data())
+def test_p5_unknown_judge_catches_only_its_defect(oracle: Oracle, data: st.DataObject) -> None:
+    """**Validates: Requirements 2.6, 4.6, 8.2**"""
+    s = data.draw(unknown_symbols(oracle))
+    daily = data.draw(daily_requests(oracle))
+    rest = tuple(p for p in daily.pairs if p[0] not in ("s", "g"))
+    query = Query((("s", s), *rest, ("g", "d")))
+    ref = reference(oracle, query)
+    assert j.judge_unknown(oracle, query, ref) is None
+    failure = j.judge_unknown(oracle, query, None)
+    assert failure is not None and failure.observed == j.NO_RESPONSE
+    for defect in P5_DEFECTS:
+        observed = respond(oracle, defect)(query)
+        caught = j.judge_unknown(oracle, query, observed) is not None
+        if observed == ref:
+            assert not caught, defect
+        else:
+            assert caught == ("PL5" in DEFECT_FAILS[defect]), defect
+        # unknown_200 always changes the 404 into a header-only 200.
+        assert (observed != ref) == (defect == "unknown_200"), defect
