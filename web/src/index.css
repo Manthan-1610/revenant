@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+/* Revenant graveyard theme. Two accents only (Req 5.1): ECG green and muted amber.
+   System fonts only; no external URLs (Req 5.5, 5.6). */
+@theme {
+  --color-bg: #0b0d0c;
+  --color-text: #d6dbd8;
+  --color-ecg: #39ff88;
+  --color-amber: #d4a24c;
+
+  --font-sans:
+    system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans",
+    sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
+    monospace;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+  }
+}
