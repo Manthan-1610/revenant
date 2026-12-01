@@ -4,12 +4,20 @@ In-process: two `runner.pulse()` runs with the same seed against the same in-mem
 (`httpx.MockTransport` over a responder from `defects.py`) send the same requests, give the same
 Statuses and write the same record apart from the time fields. No network (Req 8.7); the runs
 write into a `tmp_path` copy of the inputs, never the committed Pulse_Record.
+
+Cross-process: three `revenant pulse` CLI subprocesses against one `none` Mutant_Server on
+127.0.0.1, each on its own `tmp_path` input copy with its own Hypothesis storage dir.
 """
 
 from __future__ import annotations
 
 import json
+import os
 import shutil
+import subprocess
+import sys
+from collections.abc import Iterator
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -21,7 +29,8 @@ from hypothesis import strategies as st
 from revenant.pulse.query import Query
 from revenant.pulse.record import PULSE_FILE
 from revenant.pulse.runner import PulseDeps, pulse
-from tests.pulse.fixtures.defects import REPO, SLUG, committed_oracle, respond
+from revenant.reanimate.check import base_url, free_port, stop, wait_ready
+from tests.pulse.fixtures.defects import CRYPT, REPO, SLUG, committed_oracle, respond
 
 URL = "http://127.0.0.1:1"  # never contacted: every request goes to the MockTransport
 EXAMPLES = 5
@@ -29,10 +38,9 @@ RESPONDERS = ("none", "dropped_row", "fixed6_prices")  # `none` is the reference
 TIME_FIELDS = ("started_at", "ended_at")
 
 
-@pytest.fixture(scope="module")
-def root(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """One copy of the inputs for the module: tombstones/, crypt/<slug>/, evidence/<slug>/."""
-    base = tmp_path_factory.mktemp("p11-root")
+def _copy_inputs(base: Path) -> Path:
+    """Copy tombstones/, crypt/<slug>/ (no `__pycache__`, no record) and evidence/<slug>/
+    (no `cdx/`) into `base`; return `base`."""
     shutil.copytree(REPO / "tombstones", base / "tombstones")
     shutil.copytree(
         REPO / "crypt" / SLUG,
@@ -43,6 +51,12 @@ def root(tmp_path_factory: pytest.TempPathFactory) -> Path:
         REPO / "evidence" / SLUG, base / "evidence" / SLUG, ignore=shutil.ignore_patterns("cdx")
     )
     return base
+
+
+@pytest.fixture(scope="module")
+def root(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """One copy of the inputs for the module: tombstones/, crypt/<slug>/, evidence/<slug>/."""
+    return _copy_inputs(tmp_path_factory.mktemp("p11-root"))
 
 
 def _query(raw: bytes) -> Query:
@@ -104,3 +118,102 @@ def test_fixed_seed_gives_the_same_run(root: Path, seed: int, defect: str) -> No
     assert _without_times(rec1) == _without_times(rec2)
     if defect == "none":
         assert rec1["overall"] == "alive" and code1 == 0
+
+
+# Cross-process (design D1, item 2): two `revenant pulse` CLI subprocesses with one seed against one
+# `none` Mutant_Server send byte-equal request logs and write equal records minus the time fields;
+# a third subprocess with another seed sends a different log (the seed is not ignored).
+CLI_SEED = 20261204
+OTHER_SEED = 20261205
+CLI_EXAMPLES = 20
+CLI = "from revenant.cli import main; main()"
+
+
+@dataclass(frozen=True)
+class LoggedMutant:
+    url: str
+    log: Path
+
+
+@pytest.fixture(scope="module")
+def logged_mutant(tmp_path_factory: pytest.TempPathFactory) -> Iterator[LoggedMutant]:
+    """One `none` Mutant_Server for the module, appending every request target to `log`."""
+    log = tmp_path_factory.mktemp("mutant-log") / "requests.log"
+    log.write_bytes(b"")
+    port = free_port()
+    proc = subprocess.Popen(
+        [
+            sys.executable,
+            "-B",
+            "-m",
+            "uvicorn",
+            "tests.pulse.fixtures.mutant:app",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(port),
+        ],
+        cwd=REPO,
+        env={**os.environ, "MUTANT_DEFECT": "none", "MUTANT_LOG": str(log)},
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    try:
+        wait_ready(proc, port)
+        yield LoggedMutant(base_url(port), log)
+    finally:
+        stop(proc)
+
+
+def _cli_run(mutant: LoggedMutant, base: Path, seed: int) -> tuple[bytes, dict[str, Any]]:
+    """One CLI subprocess on a fresh input copy under `base` with its own Hypothesis storage dir;
+    returns the request log it produced and the record it wrote."""
+    cwd = _copy_inputs(base / "root")
+    storage = base / "hypothesis"
+    storage.mkdir()
+    mutant.log.write_bytes(b"")  # truncate between runs
+    proc = subprocess.run(
+        [
+            sys.executable,
+            "-B",
+            "-c",
+            CLI,
+            "pulse",
+            SLUG,
+            "--url",
+            mutant.url,
+            "--seed",
+            str(seed),
+            "--examples",
+            str(CLI_EXAMPLES),
+        ],
+        check=False,
+        cwd=cwd,
+        env={**os.environ, "HYPOTHESIS_STORAGE_DIRECTORY": str(storage)},
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        timeout=300,
+    )
+    assert proc.returncode == 0, (proc.returncode, proc.stdout, proc.stderr)
+    log = mutant.log.read_bytes()
+    assert log, "the Mutant_Server logged no request"
+    record = json.loads((cwd / "crypt" / SLUG / PULSE_FILE).read_bytes())
+    return log, record
+
+
+@pytest.mark.skipif(
+    not (CRYPT / "server.py").is_file(), reason="crypt/yahoo-finance-ichart/server.py not built"
+)
+def test_cli_runs_are_deterministic_across_processes(
+    logged_mutant: LoggedMutant, tmp_path: Path
+) -> None:
+    """Req 7.1, 7.2; design D1: same seed, two processes -> same requests and same record."""
+    log1, rec1 = _cli_run(logged_mutant, tmp_path / "run1", CLI_SEED)
+    log2, rec2 = _cli_run(logged_mutant, tmp_path / "run2", CLI_SEED)
+    assert log1 == log2
+    assert rec1["seed"] == CLI_SEED and rec1["examples"] == CLI_EXAMPLES
+    assert _without_times(rec1) == _without_times(rec2)
+    log3, rec3 = _cli_run(logged_mutant, tmp_path / "run3", OTHER_SEED)
+    assert rec3["seed"] == OTHER_SEED
+    assert log3 != log1
