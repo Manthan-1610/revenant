@@ -63,6 +63,7 @@ class Oracle:
     donors: dict[str, Donor]
     error_page: bytes
     demo: Query
+    older_headers: frozenset[str] = frozenset()  # Older_Daily_Headers (PL6 `older_era`)
 
 
 def newest_header(group: IntervalVariants) -> str | None:
@@ -71,6 +72,14 @@ def newest_header(group: IntervalVariants) -> str | None:
         return None
     best = max(group.variants, key=lambda v: (v.last_year, v.first_year))
     return best.header
+
+
+def _older_headers(contract: Contract, newest: str) -> frozenset[str]:
+    """Glossary Older_Daily_Header: every daily variant header other than the newest."""
+    daily = next((g for g in contract.intervals if g.interval == DAILY), None)
+    if daily is None:
+        return frozenset()
+    return frozenset(v.header for v in daily.variants if v.header != newest)
 
 
 def _daily_entries(numbers: Sequence[NumberFormat], header: str) -> list[NumberFormat]:
@@ -223,6 +232,7 @@ def build_oracle(
         donors=donors,
         error_page=error_page,
         demo=Query(()),
+        older_headers=_older_headers(contract, header),
     )
     try:
         return replace(oracle, demo=demo_query(tombstone, oracle))
