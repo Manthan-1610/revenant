@@ -1,0 +1,160 @@
+# Requirements Document
+
+## Introduction
+
+The graveyard is Revenant's public demo page and the first thing judges see. One FastAPI app
+(`revenant/api/app.py`) serves three things from one origin: the built React page, a JSON
+summary of the committed outputs for `yahoo-finance-ichart` (`/api/graveyard`), and the revenant
+itself at the root path, so the dead Yahoo URL works with only scheme and host changed. The page
+tells the five-stage story with real numbers, draws the pulse check as a heart monitor, shows the
+gaps honestly, lets a visitor call the revenant, and shows the DEAD and ALIVE victim runs side by
+side. The page presents committed files only; it computes nothing new. The whole thing ships as
+one Docker container and must be finished on 2026-12-01.
+
+## Glossary
+
+- **Repository_Root**: the directory named by the `REVENANT_ROOT` environment variable when it is
+  set, else the parent directory of the `revenant` package. The Graveyard_App resolves `web/dist/`
+  and `crypt/yahoo-finance-ichart/` under Repository_Root.
+- **Graveyard_App**: the FastAPI instance `app` defined in `revenant/api/app.py`.
+- **Graveyard_Page**: the React + Vite + TypeScript + Tailwind single page built from `web/` into
+  `web/dist/`, served by the Graveyard_App at `/`.
+- **Graveyard_Document**: the Pydantic v2 model returned by build_graveyard and served as JSON at
+  `/api/graveyard`.
+- **build_graveyard**: the pure function `build_graveyard(root: Path) -> Graveyard_Document` that
+  reads committed files under the directory `root` and nothing else.
+- **Revenant_Server**: the FastAPI app `app` defined in `crypt/yahoo-finance-ichart/server.py`,
+  written by Kiro CLI and never hand-edited.
+- **UI_Route**: the path `/`, the path `/api/graveyard`, or any path that Requirement 1.4 serves
+  from `web/dist/`.
+- **Victim_Log**: one JSON run log in `victims/ystockquote/evidence/`. The **Alive_Log** is the file
+  named by `victim_log` in `crypt/yahoo-finance-ichart/haunt.json`. The **Dead_Log** is the
+  `*-dead.json` file whose filename sorts last.
+- **Dead_URL**: `http://ichart.yahoo.com/table.csv?` followed by a Try_Query.
+- **Live_URL**: the Graveyard_Page origin (scheme and host) followed by `/table.csv?` and the same
+  Try_Query.
+- **Try_Query**: `s=<symbol>&a=<start month - 1>&b=<start day>&c=<start year>&d=<end month - 1>&e=<end day>&f=<end year>&g=d&ignore=.csv`,
+  with integers written without leading zeros and `^` in the symbol written as `%5E`.
+- **Beat**: one entry `{property, status_code, ms}` of the `beats` list in
+  `crypt/yahoo-finance-ichart/pulse.json`; `status_code` is an integer or null.
+- **Pulse_Check**: the existing command `revenant pulse <slug> --url <url> --examples <n>`.
+- **Container_Image**: the image built from the repository `Dockerfile`.
+- **Graveyard_Tests**: new pytest tests under `tests/api/` that use FastAPI `TestClient` and no
+  network.
+
+## Requirements
+
+### Requirement 1: One app for page, data and revenant
+
+**User Story:** As a judge, I want the demo page, its data and the resurrected API on one origin, so that the dead URL works with only the scheme and host changed.
+
+#### Acceptance Criteria
+
+1. THE Graveyard_App SHALL be importable as `revenant.api.app:app` and SHALL be created with `docs_url=None`, `redoc_url=None` and `openapi_url=None`, so that `/docs`, `/redoc` and `/openapi.json` are not UI_Routes and reach the Revenant_Server as in criterion 7.
+2. WHEN a GET request for `/api/graveyard` is received, THE Graveyard_App SHALL respond with status 200, content type `application/json`, and a body equal to the JSON serialization of the Graveyard_Document that build_graveyard returns for Repository_Root, whichever directory the process was started from.
+3. WHILE `web/dist/index.html` exists, WHEN a GET request for `/` is received, THE Graveyard_App SHALL respond with status 200, content type `text/html`, and a body byte-for-byte equal to `web/dist/index.html`.
+4. WHILE `web/dist/` exists, WHEN a GET request for `/<p>` is received, THE Graveyard_App SHALL respond with status 200 and a body byte-for-byte equal to `web/dist/<p>` only if `<p>`, after decoding percent-escapes (such as `%2e%2e`), reading backslashes as `/` and resolving `..`, names a regular file inside `web/dist/`; any other such request is not a UI_Route and goes to the Revenant_Server as in criterion 7.
+5. WHILE `web/dist/index.html` is absent, WHEN a GET request for `/` is received, THE Graveyard_App SHALL respond with status 200, content type `text/html`, and a body that contains the text `yahoo-finance-ichart` and a link whose target is `/api/graveyard`.
+6. THE Graveyard_App SHALL load `crypt/yahoo-finance-ichart/server.py` from its file path into the Graveyard_App's own process as the Revenant_Server, and SHALL NOT write to that file.
+7. WHEN a request for a path that is not a UI_Route is received, THE Graveyard_App SHALL return the same status code, `Content-Type`, `X-Revenant-Donor` header and body bytes that the Revenant_Server returns for the same method, path and query.
+8. THE Graveyard_Tests SHALL verify criterion 7 by checking that all four items (status code, `Content-Type`, `X-Revenant-Donor`, body bytes) from the Graveyard_App equal those from the Revenant_Server's own app for three GET requests: the demo query `/table.csv?s=AAPL&a=0&b=4&c=2016&d=0&e=8&f=2016&g=d&ignore=.csv`, the same query with `s=ZZZZ`, and the same query with `g=w`.
+9. THE Graveyard_Tests SHALL verify every condition in criterion 5 with `web/dist/` absent.
+10. THE Graveyard_Tests SHALL verify, with `web/dist/` present, that the bodies returned for GET `/../pyproject.toml` and GET `/%2e%2e/pyproject.toml`, each sent as a raw, unnormalized request path, differ from the bytes of `pyproject.toml`.
+11. THE Graveyard_Tests SHALL verify that, with `REVENANT_ROOT` set to a temporary copy of the files named in Requirement 2.1 and of `crypt/yahoo-finance-ichart/`, in which the tombstone `name` has been changed, GET `/api/graveyard` returns the Graveyard_Document that build_graveyard builds from that copy, including the changed `name`.
+
+### Requirement 2: Graveyard_Document from committed files, with a privacy whitelist
+
+**User Story:** As a judge, I want every number on the page to come from a committed file, so that the demo is honest; as the author, I want no local or personal data on a public page.
+
+#### Acceptance Criteria
+
+1. THE build_graveyard SHALL read only these files under `root`, and no other file or network resource: `tombstones/yahoo-finance-ichart.toml`, `evidence/yahoo-finance-ichart/index.json`, `crypt/yahoo-finance-ichart/contract.json`, `crypt/yahoo-finance-ichart/reanimate.json`, `crypt/yahoo-finance-ichart/pulse.json`, `crypt/yahoo-finance-ichart/haunt.json`, `crypt/yahoo-finance-ichart/donor/index.json`, the Alive_Log, and the Dead_Log.
+2. THE build_graveyard SHALL copy `name`, `died`, `hosts`, `donor_symbols` and `donor_cover` from the tombstone into the Graveyard_Document with values and list order unchanged.
+3. THE build_graveyard SHALL set the Exhume figures from all entries of the evidence index: total entries (160), distinct hosts (3), counts by `kind` (150 data, 10 error), count per host (ichart.yahoo.com 54, ichart.finance.yahoo.com 53, real-chart.finance.yahoo.com 53), and the oldest and newest `served_timestamp` as `YYYY-MM-DD` taken from its first 8 digits (2004-06-09 and 2017-03-19).
+4. THE build_graveyard SHALL set the Autopsy figures from `contract.json`: the number of parameters with `documented` true (9), and a quirk list that holds, in this order, each label whose condition is true and no other label: "months are 0-indexed" if `months.indexing` is `"0-indexed"`; "rows newest first" if `row_order.descending.count` is above 0 and `row_order.ascending.count` is 0; "trailing server comment line" if `comments.total` is above 0; "header-only body is valid" if `header_only.count` is above 0.
+5. THE build_graveyard SHALL set the Reanimate figures from `reanimate.json`: `kiro_version` unchanged ("kiro-cli 3.6.2"), build seconds as the whole seconds from `started_at` to `ended_at` rounded down (34), the count of checks with result `pass` (3), the total count of checks (3), and the check names sorted alphabetically (demo, unknown_symbol, weekly).
+6. THE build_graveyard SHALL copy from `pulse.json` the `overall` verdict, the `gaps` list, the `id`, `title` and `status` of each property in file order (PL1 to PL8), the PL6 `replay.text`, and the Beats in file order, all keys and values unchanged: the first 300 Beats, or every Beat if the file holds fewer than 300.
+7. THE build_graveyard SHALL copy `status` from `haunt.json`, and `first_date` and `last_date` of each symbol in `donor/index.json`, with values unchanged.
+8. THE build_graveyard SHALL copy from each of the Alive_Log and the Dead_Log only `status`, `call`, `library`, `library_unmodified`, `rows`, `sample`, the text of `error` up to its first line break, and `ran_at_utc`, and SHALL set a field to null when that log lacks it.
+9. THE build_graveyard SHALL exclude from the Graveyard_Document every field not named in criteria 2 to 8, including file paths, `traceback`, `platform`, `python`, `http_proxy`, `library_sha256`, `urls_called`, `victim_log` and `replay_keys`.
+10. IF a file named in criterion 1 is missing or cannot be parsed, or `haunt.json` has no `victim_log`, or no file matching `*-dead.json` exists in `victims/ystockquote/evidence/`, THEN THE build_graveyard SHALL raise an error whose message names the missing or unparseable file by its path relative to `root`, and SHALL return no Graveyard_Document.
+11. THE Graveyard_Tests SHALL verify that the Graveyard_Document holds the expected values stated in criteria 2 to 7 when built from the committed files.
+12. THE Graveyard_Tests SHALL verify that no key or string value, at any nesting depth of the `/api/graveyard` response, contains `Users` or `:\`, or contains `traceback` in any letter case.
+
+### Requirement 3: The story sections
+
+**User Story:** As a judge, I want the page to tell the resurrection story from tombstone to proof, so that I understand what Revenant did within one scroll.
+
+#### Acceptance Criteria
+
+1. WHEN the Graveyard_Page loads, THE Graveyard_Page SHALL request `/api/graveyard` exactly once and render these sections in this order: tombstone hero, stage timeline, heart monitor, gaps, Try it, proof, footer.
+2. IF the `/api/graveyard` request fails with a network error or returns a status other than 200, THEN THE Graveyard_Page SHALL show, in place of all seven sections, a message containing the HTTP status code or the network error message.
+3. THE Graveyard_Page SHALL show in the tombstone hero the API `name`, the word "died" followed by the `died` value, every host in `hosts` in tombstone order, and the oldest and newest capture dates in `YYYY-MM-DD` form.
+4. THE Graveyard_Page SHALL show the stages Exhume, Autopsy, Reanimate, Pulse and Haunt as a timeline in that order. Each stage SHALL show these Graveyard_Document figures: Exhume, total captures and distinct hosts; Autopsy, the documented parameter count and each quirk text; Reanimate, the Kiro version, build seconds, and checks passed as "<passed> of <total>"; Pulse, the ids of properties with status `pass`, with each run of two or more consecutively numbered ids shown as a range such as "PL1–PL6", followed by the PL6 replay text; Haunt, Dead_Log `status` → Alive_Log `status`, followed by "library unmodified" only when the Alive_Log `library_unmodified` is true.
+5. THE Graveyard_Page SHALL draw the heart monitor as an SVG trace with one segment per Beat in the Graveyard_Document, in Beat order: an upward spike for `status_code` 200, a downward spike for any other integer `status_code`, and a flat line for a null `status_code`.
+6. THE Graveyard_Page SHALL list in the heart monitor section every property in the Graveyard_Document, in document order, each with its id, its title, and a badge whose text is the property's `status` value.
+7. THE Graveyard_Page SHALL show each id in the Graveyard_Document `gaps` list with a fixed caption: PL7 "weekly and monthly intervals (g=w, g=m) not resurrected", PL8 "lowercase symbols return 404; the dead API accepted them", and the property title for any other gap id.
+8. THE Graveyard_Page SHALL show the Dead_Log and the Alive_Log next to each other on viewports at least 768 px wide, and stacked with the Dead_Log first on narrower viewports. Each log SHALL show `status`, `call`, `library`, `library_unmodified`, `rows`, `error` and `ran_at_utc`, with a null field shown as "—".
+9. THE Graveyard_Page SHALL show the Alive_Log `sample` as a table with one row per date in `sample` order and one column per price field (Open, High, Low, Close, Volume, Adj Close), showing each value exactly as it appears in the Graveyard_Document.
+10. THE Graveyard_Page SHALL show a footer with "Built with Kiro", a link to `https://github.com/Manthan-1610/revenant/tree/main/.kiro/specs`, and a link to `https://github.com/Manthan-1610/revenant`.
+
+### Requirement 4: Try it
+
+**User Story:** As a judge, I want to call the resurrected API from the page, so that I see raw CSV come back from the old URL shape.
+
+#### Acceptance Criteria
+
+1. THE Graveyard_Page SHALL offer a symbol select holding the tombstone `donor_symbols` in tombstone order, with the first symbol selected by default.
+2. THE Graveyard_Page SHALL set the earliest selectable value of both the start and end date inputs to the selected symbol's `first_date` and the latest selectable value to its `last_date`, and SHALL default the start date to the first `donor_cover` date and the end date to the second `donor_cover` date, each clamped into the first symbol's coverage.
+3. WHEN the selected symbol changes, THE Graveyard_Page SHALL replace any start or end date earlier than the new symbol's `first_date` with that `first_date`, replace any date later than its `last_date` with that `last_date`, and leave dates inside that range unchanged.
+4. WHEN the symbol, start date or end date changes, THE Graveyard_Page SHALL rebuild the Try_Query from the current inputs and show the Dead_URL and the Live_URL, both built from that Try_Query, visible together in the Try it section.
+5. WHEN the visitor presses Send, THE Graveyard_Page SHALL send a GET request to the Live_URL and show the HTTP status code and the response body text exactly as received, for 2xx and non-2xx responses alike. THE Graveyard_Page SHALL show the body as plain text, never rendered as HTML (the 404 body is `error-404.html`), inside a box with its own maximum height and its own scroll.
+6. IF the Send request ends without an HTTP response (network error), THEN THE Graveyard_Page SHALL show the error message in place of the response body, show no status code, and replace any result from an earlier Send.
+7. THE Graveyard_Page SHALL show the line `curl "<Live_URL>"` for the current Live_URL, with a button that copies exactly that line to the clipboard.
+8. WHEN the Graveyard_Page loads and no input has been changed, THE Graveyard_Page SHALL show the Try_Query `s=AAPL&a=0&b=4&c=2016&d=0&e=8&f=2016&g=d&ignore=.csv`.
+
+### Requirement 5: Look and behaviour
+
+**User Story:** As a judge watching on a laptop or a phone, I want a striking page that stays readable and calm, so that the demo works on any screen.
+
+#### Acceptance Criteria
+
+1. THE Graveyard_Page SHALL use a dark background with body text at a contrast ratio of at least 4.5:1 and exactly two accent colours: ECG green, applied only to the heart monitor trace for Beats with `status_code` 200, pass badges and primary buttons; and a muted amber, applied only to gap badges and the downward spikes for Beats with any other integer `status_code`.
+2. WHILE the viewport is any width from 360 px to 1920 px, THE Graveyard_Page SHALL fit without horizontal page scroll. URLs, the curl line and CSV bodies SHALL wrap or scroll inside their own boxes.
+3. WHILE the visitor has no reduced-motion preference, THE Graveyard_Page SHALL animate the heart monitor trace.
+4. WHILE the visitor prefers reduced motion, THE Graveyard_Page SHALL draw the heart monitor trace complete and static, with no animation.
+5. THE Graveyard_Page SHALL send network requests only to its own origin, with no third-party scripts, fonts, images or analytics.
+6. THE Graveyard_Page SHALL render text only in system fonts or fonts bundled with the built frontend.
+7. THE Graveyard_Page SHALL ship a `web/dist/index.html` containing `<title>Revenant: the Yahoo Finance API, resurrected</title>`, a `<meta name="description">` tag, `og:title` and `og:description` meta tags, and a favicon link to an SVG file bundled in `web/dist/` and served from the same origin.
+
+### Requirement 6: Container and acceptance
+
+**User Story:** As the author, I want one container that runs anywhere and a pulse check against the deployed app, so that the public demo is the same revenant that passed its tests.
+
+#### Acceptance Criteria
+
+1. THE Container_Image SHALL be built in two stages: a `node:22` stage that runs `npm ci` and `npm run build` in `web/`, and a `python:3.12-slim` stage whose start command is `uvicorn revenant.api.app:app --host 0.0.0.0 --port ${PORT:-8000}`, with `${PORT:-8000}` expanded at container start.
+2. THE Container_Image SHALL contain no files beyond the `python:3.12-slim` base image, the installed Python dependencies, `web/dist/` from the node stage, and these project files: `revenant/`, `pyproject.toml`, `constraints.txt`, `tombstones/`, `evidence/yahoo-finance-ichart/index.json`, exactly the files `server.py`, `donor/`, `error-404.html`, `contract.json`, `pulse.json`, `reanimate.json` and `haunt.json` from `crypt/yahoo-finance-ichart/`, and `victims/*/evidence/*.json`. A `.dockerignore` SHALL enforce this by excluding `.venv/`, `victims/*/.venv/`, `web/node_modules/`, `.git/` and capture bodies (every file under `evidence/<slug>/<host>/`).
+3. THE Container_Image SHALL set the `REVENANT_ROOT` environment variable to the directory into which it copies the project files.
+4. WHEN the Container_Image is started, THE Graveyard_App SHALL, within 30 seconds and on the port given by `PORT` (8000 if `PORT` is unset), answer GET `/api/graveyard` with status 200, and answer GET `/table.csv?s=AAPL&a=0&b=4&c=2016&d=0&e=8&f=2016&g=d&ignore=.csv` with status 200 and a Content-Type whose media type is `text/csv` (a charset parameter is allowed).
+5. WHEN the Pulse_Check `revenant pulse yahoo-finance-ichart --url http://127.0.0.1:<port> --examples 20` runs from a repository checkout outside the Container_Image, against the Graveyard_App served by uvicorn on a free local port, with the working directory set to a temporary copy of `tombstones/`, `evidence/` (including capture bodies, which PL6 replays) and `crypt/`, THE Pulse_Check SHALL exit 0, and the `crypt/yahoo-finance-ichart/pulse.json` it writes in that temporary directory SHALL record PL1 to PL6 as pass and PL7 and PL8 as gap.
+6. WHEN the run in criterion 5 ends, whatever its exit code, THE Pulse_Check SHALL have left the committed `crypt/yahoo-finance-ichart/pulse.json` in the repository checkout byte-identical to its content before the run.
+
+## Out of scope / constraints
+
+These are constraints on the work, not requirements.
+
+- Never edit `crypt/*/server.py`, `evidence/`, `victims/` or `.kiro/steering/`.
+- Do not change the behaviour of `revenant/pulse`, `revenant/haunt` or `revenant/reanimate`; the
+  Graveyard_App may import them only.
+- `web/` pins exact dependency versions (no `^` or `~`) and commits `package-lock.json`.
+  `web/node_modules/` and `web/dist/` stay gitignored.
+- No frontend unit tests. The frontend check is `npm run build` (tsc + vite).
+- Graveyard_Tests (pytest, TestClient, no network) add at most 15 s to the default pytest run.
+  The Requirement 6.5 Pulse_Check run is a manual acceptance step, outside the default run; it
+  needs the full `evidence/` (capture bodies) because PL6 replays archived captures.
+- Only the Revenant_Server sets `X-Revenant-Donor`; UI_Routes do not add it.
+- Host-agnostic deploy: no provider config files (no `fly.toml`, `render.yaml`, `vercel.json` or
+  similar).
+- Cut rule: if the React + Vite build is not working by 12:00 PT on 2026-12-01, replace `web/` with
+  one static HTML page plus inline JS that reads `/api/graveyard`. All requirements stay unchanged.
