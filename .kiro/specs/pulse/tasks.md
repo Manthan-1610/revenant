@@ -90,81 +90,81 @@ Testing Strategy). These tests use pytest's normal Hypothesis settings; only the
     - `max_examples=20, deadline=None`; must take at most 3 s
     - **Validates: Requirements 1.2, 1.3**
 
-- [ ] 3. Write the PL6 classification and replay judge (`replay.py`)
-  - [ ] 3.1 Write `replay_query`, `classify` and `judge_replay` in `revenant/pulse/replay.py`
+- [x] 3. Write the PL6 classification and replay judge (`replay.py`)
+  - [x] 3.1 Write `replay_query`, `classify` and `judge_replay` in `revenant/pulse/replay.py`
     - `replay_query(original)`: the query of `original` with `&amp;` then `&amp` replaced by `&` (F15); no `html.unescape`
     - `classify(oracle, index, evidence_root) -> Classification(replay_keys, self_keys, reasons)`: the first matching reason in the order of Req 5.1 (`error`, `older_era`, `interval_<g>`, `other_header`, `no_donor`, `out_of_coverage`, `self`); bodies read from `evidence_root / entry.path` and split with Autopsy's `parse_body` (Comment_Lines excluded, F16); keys ascending; no Unfit_Capture filter
     - `judge_replay(archived_dates, observed) -> Failure | None` per Req 5.2, 5.3
     - _Requirements: 5.1, 5.2, 5.3, 5.6_
-  - [ ] 3.2 Write property test P6 in `tests/pulse/test_replay.py`
+  - [x] 3.2 Write property test P6 in `tests/pulse/test_replay.py`
     - **Property 6 (P6): Replay classification takes the first matching reason**: for any generated Evidence_Index (entries of every kind, both header eras, any `g` with `&amp`/`&amp;` artifacts, donor and non-donor `s`, bodies inside and outside donor coverage, Self_Captures), each entry gets the first reason of Req 5.1 that holds, the Replay_Captures are the unclassified entries in ascending key order, and reason counts plus the replay count equal the entry count
     - **Validates: Requirements 5.1, 5.6**
-  - [ ] 3.3 Write property test P7 in `tests/pulse/test_replay.py`
+  - [x] 3.3 Write property test P7 in `tests/pulse/test_replay.py`
     - **Property 7 (P7): Replay comparison follows the one rule**: for any archived newest-first date list and any served response, `judge_replay` passes exactly when the status is 200 and the served dates no later than the archived newest date equal the archived dates in order; otherwise it reports the first position-wise difference (`missing` when absent), the observed status, or `no response`
     - **Validates: Requirements 5.2, 5.3**
-  - [ ] 3.4 Write example tests on today's evidence in `tests/pulse/test_replay.py`
+  - [x] 3.4 Write example tests on today's evidence in `tests/pulse/test_replay.py`
     - `classify` on the committed inputs gives 7 Replay_Captures of 160 entries (2 MSFT, 5 YHOO), `self_keys == ["real-chart.finance.yahoo.com/20161013060742-H2R2B6VQ45DEIGK26TOZIV65UVVW4KM3"]` and exactly the counts of Req 5.5 (10 `error`, 53 `older_era`, 17 `interval_m`, 16 `interval_v`, 14 `interval_w`, 42 `no_donor`, 0 `other_header`, 0 `out_of_coverage`)
     - No Replay_Capture has a served timestamp earlier than 2008 (F20)
     - The 4 lowercase-symbol captures of Req 6.5 are classified `no_donor`, not replayed
     - _Requirements: 5.1, 5.5, 8.4, 8.5_
 
-- [ ] 4. Write the Target lifecycle (`target.py`)
-  - [ ] 4.1 Write `revenant/pulse/target.py`
+- [x] 4. Write the Target lifecycle (`target.py`)
+  - [x] 4.1 Write `revenant/pulse/target.py`
     - `HttpTarget(base, transport=None, on_send=None, max_beats=300)`: one `httpx.Client(trust_env=False, follow_redirects=False, timeout=httpx.Timeout(10.0))`; `get(path_query, prop_id) -> Observed | None` streams the body and enforces a 10 s wall-clock deadline between chunks (design D5); URL built as a string, `RemoteSpec.base()` + `endpoint_path` + `?` + query (path prefix kept), so `^`, `%5E` and `%5e` reach the Target as written; appends a Beat (status `None` for no response) while fewer than 300 exist; `send_demo(query)` sends without a Beat
     - `start_local(slug_dir, root, limits) -> LocalTarget` via `free_port`, `serve`, `wait_ready` (30 s); a `ReanimateError` becomes `Flatline(reason)`; `LocalTarget.stop()` calls `check.stop` (10 s, then kill); no second launcher
     - `check_donor(observed, oracle) -> str | None`: the "target serves different donor data" message with both values (`absent` for no header) for a Remote_Target Demo_Request (Req 2.4)
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 7.4_
-  - [ ] 4.2 Write property test P12 in `tests/pulse/test_target.py`
+  - [x] 4.2 Write property test P12 in `tests/pulse/test_target.py`
     - **Property 12 (P12): Request URLs reach the Target as generated**: for any base URL accepted by `parse_url` and any `Query` (raw `^`, `%5E`/`%5e`, empty values, absent parameters), the request `HttpTarget` sends through an `httpx.MockTransport` has the base's scheme, host and port, path `<base path> + endpoint_path` and raw query `Query.encode()`, and decoding each value gives the generated value; the base-URL generator includes URLs with and without a path prefix and trailing slash; every string `parse_url` rejects lacks an `http`/`https` scheme or a host, or carries a query or fragment
     - **Validates: Requirements 2.2, 4.1**
-  - [ ] 4.3 Write example tests in `tests/pulse/test_target.py`
+  - [x] 4.3 Write example tests in `tests/pulse/test_target.py`
     - A 127.0.0.1 socket that accepts and never answers gives `None` after an injected short deadline and a Beat with `status_code: null`; the 301st request adds no Beat; `send_demo` adds no Beat
     - `start_local` on a `tmp_path` copy of `tests/reanimate/fixtures/server_silent.py` with short `Limits` returns a Flatline and leaves no process; on the reanimate fixture server it answers, and the process has exited after `stop`
     - `check_donor`: matching header passes; a missing header prints `absent`; a different value prints both
     - _Requirements: 2.1, 2.4, 2.5, 2.6, 2.7, 7.4, 8.7_
 
-- [ ] 5. Write the strategies, judges, Hypothesis engine and PL1 to PL8
-  - [ ] 5.1 Write `revenant/pulse/strategies.py`
+- [x] 5. Write the strategies, judges, Hypothesis engine and PL1 to PL8
+  - [x] 5.1 Write `revenant/pulse/strategies.py`
     - Built from the Oracle only: `date_triple` (months 0–11 under the Month_Offset, optional 2-digit padding, real days only, each part `value`/`empty`/`absent`), `dates_near`, `daily_requests` (raw or `quote(sym, safe="")` symbols, weighted triple modes, `g` in `d`/empty/absent, `ignore=.csv` present or absent), `nonempty_requests` (range holding a donor date `d0`), `unknown_symbols` (excludes Donor_Symbols and Lowercase_Variants raw and decoded; sent percent-encoded), `case_variants`
     - _Requirements: 3.7, 4.1, 4.6, 6.1, 6.5_
-  - [ ] 5.2 Write property test P2 in `tests/pulse/test_strategies.py`
+  - [x] 5.2 Write property test P2 in `tests/pulse/test_strategies.py`
     - **Property 2 (P2): Generated requests are valid and stay in their class**: on the committed Oracle and on fixture Oracles, every present `a`, `d` plus the Month_Offset lies in 1..12 and every `b`, `e` is a real day of its month and year; every `nonempty_requests` range holds a Donor_Date; no `unknown_symbols` value, raw or decoded, is a Donor_Symbol or Lowercase_Variant; every `case_variants` value differs from its Donor_Symbol and equals it after `lower()`
     - **Validates: Requirements 3.7, 4.6, 6.1, 6.5**
-  - [ ] 5.3 Write `revenant/pulse/judges.py` and `tests/pulse/fixtures/defects.py`
+  - [x] 5.3 Write `revenant/pulse/judges.py` and `tests/pulse/fixtures/defects.py`
     - `judges.py` (pure): `judge_shape` (both PL1 branches, single `X-Revenant-Donor`), `judge_order`, `judge_range`, `judge_month12` (subset rule of Req 4.4), `judge_numbers`, `judge_unknown`, `classify_interval`, `classify_case`, `aggregate`; `None` observed fails with `no response`; PL2–PL4 skip non-200s
     - `tests/pulse/__init__.py` already exists; create `tests/pulse/fixtures/__init__.py` and `defects.py`: a reference responder built from the Oracle (`reference(oracle, query) -> Observed`) and one pure transform per Mutant_Server defect of the design table (`oldest_first`, `one_indexed_months`, `fixed6_prices`, `unknown_200`, `dropped_row`, `wrong_header`)
     - _Requirements: 2.6, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 6.2, 6.3, 6.4, 6.6, 6.7, 6.8_
-  - [ ] 5.4 Write property test P5 in `tests/pulse/test_judges.py`
+  - [x] 5.4 Write property test P5 in `tests/pulse/test_judges.py`
     - **Property 5 (P5): Each judge catches its defect and only its defect**: for any fixture donor and any `daily_requests` example (or `unknown_symbols` for PL5), the reference response passes every judge; `Observed = None` fails every judge with `no response`; applying one defect from `defects.py` (when it changes the response) fails the judges Req 8.2 lists for it and passes the others
     - **Validates: Requirements 2.6, 4.1, 4.2, 4.3, 4.5, 4.6, 8.2**
-  - [ ] 5.5 Write property test P8 in `tests/pulse/test_judges.py`
+  - [x] 5.5 Write property test P8 in `tests/pulse/test_judges.py`
     - **Property 8 (P8): Gap aggregation**: for any non-empty sequence of `gap`, `ok200` and per-response failures, `aggregate` returns `gap` exactly when all are `gap`, `pass` exactly when all are `ok200`, and otherwise a failure naming the first per-response failure or, for a mix, the first request of each class
     - **Validates: Requirements 6.2, 6.3, 6.4, 6.6, 6.7, 6.8**
-  - [ ] 5.6 Write `engine.py`, `properties.py` and `run_pl6` in `replay.py`
+  - [x] 5.6 Write `engine.py`, `properties.py` and `run_pl6` in `replay.py`
     - `engine.py`: `PULSE_SETTINGS` (default profile, `database=None`, `deadline=None`, `phases=(generate, shrink)`, `report_multiple_bugs=False`, all health checks suppressed, quiet), `run_property` with `@seed`, counting calls and catching `PropertyFailure` and `FlakyFailure` (`observed` prefixed `flaky: `), `isolated_storage()` via `set_hypothesis_home_dir` on a `revenant-pulse-hyp-` temp dir (design D1, D2, D4)
     - `properties.py`: `SPECS` for PL1–PL8 with the ids, titles and cites of the design's Property table; explicit examples after each Hypothesis run (month 12 for PL3, `s` absent and `s` empty for PL5, one per non-`d` `g` for PL7, one all-lowercase per symbol for PL8; design D3); `examples_run` = calls plus explicit examples; PL7 and PL8 call `aggregate`
     - `replay.py`: `run_pl6(ctx, classification)`: `gap` with no request below 5 replays; else each replay once in key order, `--examples` ignored; `ReplaySummary` text `replayed N of T`
     - _Requirements: 4.4, 4.6, 4.7, 5.2, 5.3, 5.4, 5.5, 6.1, 7.1_
-  - [ ] 5.7 Write tests in `tests/pulse/test_engine.py` and `tests/pulse/test_properties.py`
+  - [x] 5.7 Write tests in `tests/pulse/test_engine.py` and `tests/pulse/test_properties.py`
     - Engine: `from hypothesis.configuration import set_hypothesis_home_dir` works; a run writes nothing under `<cwd>/.hypothesis` (cwd set to `tmp_path`); a body failing on `integers()` above 1000 yields the shrunk value 1001
     - Properties against `HttpTarget` over `httpx.MockTransport` with the `defects.reference` responder: every PL ends `pass` (PL7, PL8 `gap` when the responder gives 404 + `X-Revenant-Note` and 404); the month-12 example passes under both the capping and the rollover reading; a 4-replay fixture index gives PL6 `gap` and sends no replay request
     - _Requirements: 4.4, 4.7, 5.4, 6.2, 6.6, 7.1, 8.7_
 
-- [ ] 6. Wire the record writer, the runner and the `pulse` CLI command
-  - [ ] 6.1 Write `write_record` in `record.py`, `runner.py`, the CLI command and the extra
+- [x] 6. Wire the record writer, the runner and the `pulse` CLI command
+  - [x] 6.1 Write `write_record` in `record.py`, `runner.py`, the CLI command and the extra
     - `record.py`: `overall_of`, `exit_code_of` (pure); `write_record(path, record, redactor)`: `model_dump_json(indent=2)` → Redactor → `PulseRecord.model_validate_json` → `atomic_write`
     - `runner.py`: `pulse(slug, url, examples, seed, deps: PulseDeps) -> PulseOutcome(code, lines)` in the design's order: preflight → Oracle → Local_Target or Remote URL → Demo_Request once → donor check (Remote only, exit 2, no file) → PL1..PL8 inside `isolated_storage()` → `finally` stop the Local_Target → write the record (also for a Flatline, all `not_run`) → one redacted line per Property plus each counterexample; `KeyboardInterrupt` → stop, exit 1, no record; an unexpected exception → `error: pulse: internal: <exc>`, exit 1, no record; seed from `deps.draw_seed` when absent
     - `revenant/cli.py`: one `pulse(slug, url=None, examples: Annotated[int, typer.Option(min=1)] = 100, seed: Annotated[int | None, typer.Option(min=0)] = None)` command beside `haunt`, importing `revenant.pulse.runner` inside the body
     - `pyproject.toml`: add `pulse = ["hypothesis"]` after the `haunt` extra; `dev` keeps `hypothesis`
     - _Requirements: 1.1, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 2.3, 2.4, 2.5, 2.7, 2.8, 7.1, 7.3, 7.5_
-  - [ ] 6.2 Write property test P10 in `tests/pulse/test_record.py`
+  - [x] 6.2 Write property test P10 in `tests/pulse/test_record.py`
     - **Property 10 (P10): The Pulse_Record is consistent, bounded and secret-free**: for any Status assignment, flatline flag, counterexample strings of any length and Beat list of any length, the written record parses back to the same model, `overall`, `failed`, `gaps` and the exit code follow Req 1.4, 1.5, 7.3, `counterexample` appears exactly for `fail` with each string at most 1000 characters, at most the first 300 Beats are kept in order; for any embedded `KIRO_API_KEY` value, Email_Like_String or Home_Path spelling, the bytes on disk contain none of them
     - Example: `git check-ignore crypt/yahoo-finance-ichart/pulse.json` exits 1 (Req 7.6); a failed write leaves an earlier record byte-identical
     - **Validates: Requirements 1.4, 1.5, 7.3, 7.4, 7.5, 7.6**
-  - [ ] 6.3 Write property test P11 in `tests/pulse/test_determinism.py`
+  - [x] 6.3 Write property test P11 in `tests/pulse/test_determinism.py`
     - **Property 11 (P11): A fixed seed gives the same run**: for any seed and any responder from {reference, `dropped_row`, `fixed6_prices`} in `defects.py` behind `httpx.MockTransport`, two in-process `runner.pulse()` runs on a `tmp_path` root with the same `--seed` and `--examples 5` send the same `(property, path_query)` sequence (recorded through `PulseDeps.on_send`), give every Property the same Status and write records that differ only in `started_at`, `ended_at`, `elapsed_ms` and Beat `ms`; `max_examples=10, deadline=None`
     - **Validates: Requirements 7.1, 7.2**
-  - [ ] 6.4 Write exit-code and scope tests in `tests/pulse/test_runner.py`
+  - [x] 6.4 Write exit-code and scope tests in `tests/pulse/test_runner.py`
     - One test per exit-2 row of the design's Error Handling table (Typer errors for a missing slug, `--examples 0`, `--seed -1`, an unknown option; each preflight row), each writing no file and starting no process
     - Remote donor mismatch (a `tmp_path` Donor_Index with a changed `served_timestamp`) exits 2 and writes nothing; a refused `--url` port gives a Flatline, exit 1 and a record with every Property `not_run`; a silent Local_Target (short `Limits`) gives a Flatline and leaves no process; a simulated `KeyboardInterrupt` exits 1 and leaves the earlier record unchanged; the Demo_Request is sent exactly once; a `tmp_path` repo snapshot shows only `pulse.json` changed; console lines are redacted
     - `revenant exhume --help` works in a subprocess with `hypothesis` blocked by a `sys.modules` shim (Req 1.7)
