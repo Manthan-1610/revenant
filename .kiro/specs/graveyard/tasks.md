@@ -31,8 +31,8 @@ the design's acceptance procedure and the final checks. Everything is finished o
 
 ## Tasks
 
-- [ ] 1. Write `build_graveyard` and the Graveyard_Document models
-  - [ ] 1.1 Write `revenant/api/graveyard.py`
+- [x] 1. Write `build_graveyard` and the Graveyard_Document models
+  - [x] 1.1 Write `revenant/api/graveyard.py`
     - Models per design Data Models (`Graveyard`, its seven parts, `VictimLogView`), all
       `ConfigDict(extra="forbid", frozen=True)`; no field for paths, `traceback`, `platform`, `python`,
       `http_proxy`, `library_sha256`, `urls_called`, `victim_log` or `replay_keys`
@@ -47,13 +47,13 @@ the design's acceptance procedure and the final checks. Everything is finished o
       the last sorted `*-dead.json`
     - Leave `revenant/api/__init__.py` empty unless an export is needed
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 2.10_
-  - [ ] 1.2 Write property test for Property 2 in `tests/api/test_graveyard.py`
+  - [x] 1.2 Write property test for Property 2 in `tests/api/test_graveyard.py`
     - Create `tests/api/__init__.py`
     - **Property 2: Victim log whitelist**: for any victim-log dict with arbitrary extra keys and a multi-line
       `error`, `victim_log_view` gives exactly the eight whitelisted keys (absent ones None) and its `error` holds
       no `\n` or `\r`
     - **Validates: Requirements 2.8, 2.9**
-  - [ ] 1.3 Write example tests in `tests/api/test_graveyard.py`
+  - [x] 1.3 Write example tests in `tests/api/test_graveyard.py`
     - Values from the committed files (Req 2.11): tombstone fields and order; 160 captures, 3 hosts,
       150 data / 10 error, per host 54 / 53 / 53, oldest 2004-06-09, newest 2017-03-19; 9 documented parameters
       and the four quirks in order; `kiro-cli 3.6.2`, 34 s, 3 of 3, checks `demo, unknown_symbol, weekly`;
@@ -115,11 +115,11 @@ the design's acceptance procedure and the final checks. Everything is finished o
       task report that `tests/api` adds at most 15 s; if it exceeds 15 s, lower Property 3 examples and report
     - _Requirements: 1.1, 1.2, 1.6, 1.8, 1.9, 1.10, 1.11, 2.12_
 
-- [ ] 3. Scaffold `web/` (Vite + React + TS + Tailwind v4) and the page shell
+- [x] 3. Scaffold `web/` (Vite + React + TS + Tailwind v4) and the page shell
   - Cut-rule reminder: if `npm run build` is not working by 12:00 PT on 2026-12-01, replace `web/` with one static HTML page plus inline JS that reads `/api/graveyard`; Requirements 1–6 stay the same.
   - **Checkpoint (cut rule):** at the end of this task `npm run build` must pass in `web/`; check the clock and apply
     the cut rule if it does not.
-  - [ ] 3.1 Write the `web/` scaffold and config
+  - [x] 3.1 Write the `web/` scaffold and config
     - `package.json` with exact versions (`npm install --save-exact` for react, react-dom, vite,
       @vitejs/plugin-react, typescript, tailwindcss, @tailwindcss/vite, @types/react, @types/react-dom);
       scripts `dev` and `build` (`tsc -b && vite build`); `package-lock.json`
@@ -131,7 +131,7 @@ the design's acceptance procedure and the final checks. Everything is finished o
     - `src/index.css`: `@import "tailwindcss"` plus theme tokens bg `#0b0d0c`, text `#d6dbd8`, green `#39ff88`,
       amber `#d4a24c`; system font stack only; no external URLs anywhere
     - _Requirements: 5.1, 5.5, 5.6, 5.7_
-  - [ ] 3.2 Write `src/types.ts`, `src/lib.ts`, `src/main.tsx` and `src/App.tsx`
+  - [x] 3.2 Write `src/types.ts`, `src/lib.ts`, `src/main.tsx` and `src/App.tsx`
     - `types.ts` mirrors `Graveyard` from task 1.1
     - `lib.ts`: `ecgPath(beats, width, height): {green, amber}`, `pulseSummary(properties)` giving ranges such as
       "PL1–PL6", `buildQuery(symbol, start, end)` per the Try_Query glossary (month − 1, no leading zeros, `^` as
