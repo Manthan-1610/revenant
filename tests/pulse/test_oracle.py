@@ -552,3 +552,36 @@ def test_donor_for_finds_gspc_raw_and_percent_encoded(spelling: str) -> None:
     assert donor is not None
     assert donor is oracle.donors["^GSPC"]
     assert donor.entry.symbol == "^GSPC"
+
+
+def test_build_oracle_cache_never_returns_stale_donor_data() -> None:
+    """The donor-parse cache reuses identical bytes only: equal inputs, equal Oracles;
+    one changed price gives a different Oracle, and the original bytes still give the original."""
+    from revenant.pulse.oracle import build_oracle
+    from revenant.pulse.preflight import preflight
+    from tests.pulse.fixtures.defects import REPO
+
+    inputs = preflight(SLUG, None, REPO)
+    args = (inputs.contract, inputs.tombstone, inputs.donor_index)
+    first = build_oracle(*args, dict(inputs.donor_bytes), inputs.error_page)
+    second = build_oracle(*args, dict(inputs.donor_bytes), inputs.error_page)
+    assert first == second
+
+    raw = inputs.donor_bytes["AAPL"]
+    head, row, rest = raw.split(b"\n", 2)
+    fields = row.split(b",")
+    fields[1] = b"0.01" if fields[1] != b"0.01" else b"0.02"  # Open of the newest row
+    changed_row = b",".join(fields)
+    changed = {**inputs.donor_bytes, "AAPL": b"\n".join((head, changed_row, rest))}
+    third = build_oracle(*args, changed, inputs.error_page)
+    assert third != first
+    assert third.donors["AAPL"].lines[0] == changed_row
+    assert first.donors["AAPL"].lines[0] == row
+    assert third.donors["AAPL"].dates == first.donors["AAPL"].dates
+    assert {s: d for s, d in third.donors.items() if s != "AAPL"} == {
+        s: d for s, d in first.donors.items() if s != "AAPL"
+    }
+
+    again = build_oracle(*args, dict(inputs.donor_bytes), inputs.error_page)
+    assert again == first
+    assert again.donors["AAPL"].lines[0] == row

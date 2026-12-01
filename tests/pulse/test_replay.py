@@ -15,9 +15,10 @@ from hypothesis import strategies as st
 
 from revenant.autopsy.body import ISO_FORMAT
 from revenant.exhume.models import Index, IndexEntry
+from revenant.pulse.dates import parse_row_date
 from revenant.pulse.oracle import Oracle
 from revenant.pulse.query import Failure, Observed
-from revenant.pulse.replay import _row_date, classify, judge_replay, replay_query
+from revenant.pulse.replay import classify, judge_replay, replay_query
 from tests.pulse import test_oracle as to
 
 ORACLE = to._build(to.BASE_CONTRACT)
@@ -322,14 +323,22 @@ def test_today_lowercase_symbols_are_not_replayed() -> None:
     assert {r: n for r, n in result.reasons.items() if n} == {"no_donor": 4}
 
 
-ISO_AGREE = ("2016-01-06", "2015-12-31", "2000-02-29", "2016-1-6", "0001-01-01")
+# The last value uses Arabic-Indic digits, which strptime and the fast path both accept.
+ISO_AGREE = (
+    "2016-01-06",
+    "2015-12-31",
+    "2000-02-29",
+    "2016-1-6",
+    "0001-01-01",
+    "\u0662\u0660\u0661\u0666-01-06",
+)
 ISO_REJECT = ("2015-02-30", "2015-13-01", "2016-00-10", "20160106", "2016-01-06 ", "2016/01/06", "")
 
 
 @pytest.mark.parametrize("text", ISO_AGREE)
 def test_fast_row_date_agrees_with_strptime(text: str) -> None:
     """The ISO fast path gives exactly what strptime("%Y-%m-%d") gives."""
-    assert _row_date(text, ISO_FORMAT) == datetime.strptime(text, ISO_FORMAT).date()
+    assert parse_row_date(text, ISO_FORMAT) == datetime.strptime(text, ISO_FORMAT).date()
 
 
 @pytest.mark.parametrize("text", ISO_REJECT)
@@ -338,4 +347,4 @@ def test_fast_row_date_rejects_what_strptime_rejects(text: str) -> None:
     with pytest.raises(ValueError):
         datetime.strptime(text, ISO_FORMAT)
     with pytest.raises(ValueError):
-        _row_date(text, ISO_FORMAT)
+        parse_row_date(text, ISO_FORMAT)

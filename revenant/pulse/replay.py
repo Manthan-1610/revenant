@@ -6,10 +6,9 @@ ascending order and the reason counts are built in a fixed order (design D1).
 
 from __future__ import annotations
 
-import re
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
-from datetime import date, datetime
+from datetime import date
 from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
@@ -17,6 +16,7 @@ from urllib.parse import urlsplit
 from revenant.autopsy.body import ISO_FORMAT, parse_body
 from revenant.autopsy.evidence import AutopsyError
 from revenant.exhume.models import Index, IndexEntry
+from revenant.pulse.dates import parse_row_date
 from revenant.pulse.oracle import DAILY, Oracle, donor_for
 from revenant.pulse.query import Failure, Observed, Query
 from revenant.pulse.record import PropertyResult, ReplaySummary, Status, property_result
@@ -58,22 +58,8 @@ def _query(original: str) -> Query:
     return Query(tuple(pairs))
 
 
-# Exactly the strings strptime("%Y-%m-%d") accepts with 4-2-2 digits; date() rejects 2015-02-30
-# like strptime does. Not date.fromisoformat: on 3.12 it also accepts "20160106".
-_ISO_DATE = re.compile(r"(\d{4})-(\d{2})-(\d{2})")
-
-
-def _row_date(text: str, fmt: str) -> date:
-    """One Row_Date: a fast path for ISO_FORMAT, else datetime.strptime (same results)."""
-    if fmt == ISO_FORMAT:
-        m = _ISO_DATE.fullmatch(text)
-        if m is not None:
-            return date(int(m[1]), int(m[2]), int(m[3]))
-    return datetime.strptime(text, fmt).date()
-
-
 def _row_dates(rows: Sequence[str], fmt: str) -> list[date]:
-    return [_row_date(row.split(",", 1)[0], fmt) for row in rows]
+    return [parse_row_date(row.split(",", 1)[0], fmt) for row in rows]
 
 
 def _is_self(oracle: Oracle, entry: IndexEntry) -> bool:

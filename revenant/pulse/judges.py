@@ -9,10 +9,11 @@ every judge with the observed value `no response`. PL2-PL4 judge only status-200
 from __future__ import annotations
 
 from collections.abc import Sequence
-from datetime import date, datetime
+from datetime import date
 from itertools import pairwise
 from typing import Literal
 
+from revenant.pulse.dates import parse_row_date
 from revenant.pulse.oracle import Donor, Oracle, donor_for, expected_rows, resolved_range
 from revenant.pulse.patterns import VOLUME_RE, media_type
 from revenant.pulse.query import Failure, Observed, Query, path_query
@@ -61,7 +62,7 @@ def split_body(body: bytes) -> tuple[bytes, list[bytes]]:
 
 def _row_date(row: bytes, fmt: str) -> date | None:
     try:
-        return datetime.strptime(row.split(b",", 1)[0].decode("ascii"), fmt).date()
+        return parse_row_date(row.split(b",", 1)[0].decode("ascii"), fmt)
     except (ValueError, UnicodeDecodeError):
         return None
 

@@ -10,10 +10,12 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
-from datetime import date, datetime
+from datetime import date
+from functools import lru_cache
 
 from revenant.autopsy.contract import Contract, IntervalVariants, NumberFormat
 from revenant.exhume.models import Tombstone
+from revenant.pulse.dates import parse_row_date
 from revenant.pulse.patterns import NUMBER_PATTERNS
 from revenant.pulse.query import Query
 from revenant.reanimate.check import donor_header
@@ -151,14 +153,26 @@ def _error_media(contract: Contract, problems: list[str]) -> frozenset[str]:
     return frozenset(m.name.lower() for m in entry.media_types)
 
 
-def _build_donor(entry: DonorEntry, raw: bytes, fmt: str) -> Donor:
+@lru_cache(maxsize=16)
+def _parse_donor(raw: bytes, fmt: str) -> tuple[tuple[bytes, ...], tuple[date, ...]]:
+    """The Data_Rows and Row_Dates of one Donor_File's bytes, in file order.
+
+    Depends only on `raw` and `fmt`, both hashable, and returns tuples, so a cached value can
+    be shared between runs and changed by none. Exceptions are not cached: bad bytes raise
+    on every call.
+    """
     lines = raw.split(b"\n")[1:]
     while lines and not lines[-1]:
         lines.pop()
-    dates = tuple(datetime.strptime(ln.split(b",", 1)[0].decode(), fmt).date() for ln in lines)
+    dates = tuple(parse_row_date(ln.split(b",", 1)[0].decode(), fmt) for ln in lines)
     if not dates:
         raise ValueError("no Data_Row")
-    return Donor(entry, donor_header(entry), tuple(lines), dates)
+    return tuple(lines), dates
+
+
+def _build_donor(entry: DonorEntry, raw: bytes, fmt: str) -> Donor:
+    lines, dates = _parse_donor(raw, fmt)
+    return Donor(entry, donor_header(entry), lines, dates)
 
 
 def _donors(
