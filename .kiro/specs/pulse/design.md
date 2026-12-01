@@ -176,7 +176,7 @@ failure type. Only `strategies.py`, `engine.py` and `properties.py` import `hypo
 `properties` lazily after preflight, and `revenant/cli.py` imports the runner inside the command (Req 1.7).
 
 - **patterns.py** (pure, no hypothesis):
-  `YAHOO_NUMBER_RE = re.compile(r"^[0-9]+\.[0-9]{2}(?:[0-9]{0,3}[1-9])?$")` with a comment citing F23 and the
+  `YAHOO_NUMBER_RE = re.compile(r"^(?:0|[1-9][0-9]*)\.[0-9]{2}(?:[0-9]{0,3}[1-9])?$")` with a comment citing F23 and the
   Autopsy glossary (Yahoo_Number: 6 decimals, trailing zeros stripped, at least 2 kept);
   `VOLUME_RE = re.compile(r"^(?:000|[1-9][0-9]*)$")` (F24); `NUMBER_PATTERNS: dict[str, re.Pattern[str]] =
   {"yahoo": YAHOO_NUMBER_RE}`, so the Contract's hypothesis name selects the pattern (Req 3.4);

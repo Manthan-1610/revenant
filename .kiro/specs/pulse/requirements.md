@@ -42,7 +42,7 @@ cite `.kiro/specs/reanimate/requirements.md`. "Autopsy glossary" cites the gloss
 - **Older_Daily_Header**: the `header` of any other entry in `intervals[interval="d"].variants[]`; today `Date,Open,High,Low,Close,Volume,Adj. Close*`.
 - **Header_Line**, **Data_Row**, **Row_Date**, **Comment_Line**: as defined in the Generated spec glossary (`.kiro/specs/revenant-yahoo-finance-ichart/requirements.md`).
 - **Yahoo_Number**: as defined in the Autopsy glossary and F23: a value formatted with 6 decimals, trailing zeros stripped, keeping at least 2 decimals. Pulse matches it with the Yahoo_Number_Pattern.
-- **Yahoo_Number_Pattern**: the regular expression `^[0-9]+\.[0-9]{2}(?:[0-9]{0,3}[1-9])?$`, hard-coded in `revenant/pulse/`, so `60.860001`, `61.18` and `52.00` match and `52.100`, `52.1` and `52` do not.
+- **Yahoo_Number_Pattern**: the regular expression `^(?:0|[1-9][0-9]*)\.[0-9]{2}(?:[0-9]{0,3}[1-9])?$`, hard-coded in `revenant/pulse/`, so `60.860001`, `61.18` and `52.00` match and `52.100`, `52.1` and `52` do not.
 - **Volume_Pattern**: the regular expression `^(?:000|[1-9][0-9]*)$` (F24).
 - **Number_Hypothesis**: the single value of `numbers[].hypotheses[].name` selected under Requirement 3.4.
 - **Month_Offset**: 1 when the Contract `months.indexing` is `0-indexed`, 0 when it is `1-indexed`.
