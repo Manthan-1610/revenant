@@ -66,17 +66,33 @@ app = create_app(resolve_root())
 - `vite.config.ts`: dev `server.proxy` sends `/api` and `/table.csv` to `http://127.0.0.1:8000`.
   `index.html`: title, meta description, `og:title`, `og:description`, icon link to `/favicon.svg`
   (`public/favicon.svg`) (Req 5.7).
-- `src/types.ts` mirrors `Graveyard`. `src/App.tsx` fetches once and renders Hero, Timeline,
-  HeartMonitor, Gaps, TryIt, Proof, Footer (`src/sections/`), or the status / network error (Req 3.1, 3.2).
-- `src/lib.ts`: `ecgPath(beats, width, height): {green: string; amber: string}` (Req 3.5),
-  `pulseSummary(properties)` → "PL1–PL6" (Req 3.4), `buildQuery(symbol, start, end)` (Req 4.4, 4.8),
-  `clampDate(date, first, last)` (Req 4.2, 4.3).
-- HeartMonitor: green path (200 spikes, flat nulls) plus amber path (downward spikes for other codes)
-  (Req 3.5, 5.1); CSS `stroke-dashoffset` animation, off under `prefers-reduced-motion` (Req 5.3, 5.4).
+- `src/types.ts` mirrors `Graveyard`. `src/App.tsx` fetches once and renders Intro, Hero, StatusBanner, Timeline, HeartMonitor,
+  Gaps, TryIt, Proof, KiroSection, Footer (`src/sections/`); on failure it renders Intro plus the status / network error (Req 3.1, 3.2, 3.3).
+- `src/lib.ts`: `ecgPath(beats, step, height): { line: string; amber: string; width: number }`: `line` is one continuous polyline `d`
+  on a flat baseline with a narrow sharp spike per Beat (up for 200, down for other integers, none for null); `amber` holds only the
+  downward spike segments at identical x/y, so it lies exactly on `line`; `width = beats.length * step` (Req 3.9). `BEAT_STEP = 12`
+  (≥10 px, Req 3.10), so 300 Beats → 3600 px wide. `beatReadout(beats, passSummary)` → "300 requests · 243 × 200 · 57 × 404 · PL1–PL6
+  pass" (Req 3.12); `callParts(call)` → segments split after each comma, rendered as React text with `<wbr />` between them, never
+  innerHTML (Req 3.16); `pulseSummary(properties)` → "PL1–PL6" (Req 3.7); `buildQuery` (Req 4.4, 4.8); `clampDate` (Req 4.2, 4.3).
+- HeartMonitor (Req 3.9–3.12, 5.2–5.4): readout above; `<div class="overflow-x-auto">` holding an SVG `width` px wide; a faint,
+  low-opacity grey SVG `<pattern>` grid behind; green `line` path with a glow (`feGaussianBlur` filter or CSS `drop-shadow`) on it only;
+  amber path over it. Both paths sit in a `<clipPath>` whose `<rect>` animates once with CSS `transform: scaleX(0→1)` (`transform-box:
+  fill-box; transform-origin: left`, ~4 s, `forwards`), so both colours sweep in sync. Under reduced motion, `motion-reduce:` / `@media
+  (prefers-reduced-motion: reduce) { animation: none; transform: none }` leaves the clip rect full width: the trace is complete and static.
+- StatusBanner (Req 3.5, 3.6): dot with `motion-safe:animate-pulse` (static under reduced motion, Req 5.3, 5.4); sentence from
+  `haunt.alive.library`, `haunt.alive.rows`, `tombstone.hosts[0]`; "Try it ↓" is `<a href="#try-it">`, TryIt's section has
+  `id="try-it"`; the non-alive branch shows the Haunt status in amber.
+- Timeline (Req 3.7, 3.8): a fixed `STAGE_VERBS` map holds the five verb phrases; cards stack below `lg`; at `lg:` (1024 px) a
+  5-column row with a thin connector line/arrow between cards (CSS pseudo-element or small inline SVG).
+- Proof (Req 3.15, 3.16): fixed `LABELS` map (Status, Call, Library, Library unmodified, Rows returned, Error, Ran at (UTC)); booleans →
+  "yes"/"no", null → "—"; DEAD status amber, ALIVE green; `call` via `callParts` in a box that scrolls horizontally if one segment is too wide (Req 5.2).
+- KiroSection (Req 3.18): fixed list text plus `reanimate.kiro_version` and `reanimate.build_seconds`; link to the specs folder.
 - TryIt: Live_URL origin is `window.location.origin`; body rendered as `{text}` in
   `<pre class="max-h-96 overflow-auto whitespace-pre-wrap break-all">`, never
   `dangerouslySetInnerHTML` (Req 4.5); a network error replaces the previous result (Req 4.6).
-- Theme: bg `#0b0d0c`, text `#d6dbd8` (~14:1), green `#39ff88`, amber `#d4a24c`; system fonts; no external requests (Req 5.1, 5.5, 5.6).
+- Type and spacing (Req 5.8): body `text-[15px] md:text-base`, headings `text-2xl`+ (24 px ≥ 1.5 × 16), sections `space-y-8 md:space-y-12` (32 / 48 px).
+- Theme: bg `#0b0d0c`, text `#d6dbd8` (~14:1); green `#39ff88`, also for the banner dot, "ALIVE again" and ALIVE status; amber
+  `#d4a24c`, also for the DEAD status text and the non-alive banner status; system fonts; no external requests (Req 5.1, 5.5, 5.6).
 
 **Deploy** (Req 6.1–6.3). Stage `web` (`node:22-slim`): copy package + lock, `npm ci`, copy `web/`,
 `npm run build`. Runtime (`python:3.12-slim`): `WORKDIR /srv/revenant`, `ENV REVENANT_ROOT=/srv/revenant`,
@@ -135,7 +151,7 @@ d/w/m/empty), the Graveyard_App and the Revenant_Server return equal status, `Co
 
 - `GraveyardError` (root-relative path, Req 2.10) propagates out of `create_app`, so uvicorn fails at
   startup instead of serving a half page. Revenant 404/422 pass through unchanged.
-- Page: a failed `/api/graveyard` replaces all sections (Req 3.2); a failed Send shows the error, no status (Req 4.6).
+- Page: a failed `/api/graveyard` keeps the Intro header and replaces all other sections (Req 3.2); a failed Send shows the error, no status (Req 4.6).
 - The image holds the raw victim logs (with tracebacks) because `build_graveyard` reads them; they are
   already public in the repo, and the API never serves those fields.
 

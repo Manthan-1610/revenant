@@ -3,6 +3,14 @@
     "1.2 Write property test for Property 2 in `tests/api/test_graveyard.py`": {
       "status": "passed",
       "lastRunTimestamp": 1796114587179
+    },
+    "2.2 Write property test for Property 1 in `tests/api/test_app.py`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796116268000
+    },
+    "2.3 Write property test for Property 3 in `tests/api/test_app.py`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796116733433
     }
   },
   "executionHistory": {
@@ -78,6 +86,92 @@
         "executionId": "0608ebec-b4b1-4037-a613-b23b44ffa0e9",
         "chatSessionId": "sess_3e1dc4d5-c8b6-4a37-8a50-2a939c80920c",
         "timestamp": 1796115544036
+      }
+    ],
+    "2.1 Write `revenant/api/app.py`": [
+      {
+        "executionId": "f547f878-15fc-457e-8428-d17e3204a072",
+        "chatSessionId": "sess_aa893e95-fed3-4cf3-a991-c8a4fabfaf85",
+        "timestamp": 1796115727935
+      },
+      {
+        "executionId": "f547f878-15fc-457e-8428-d17e3204a072",
+        "chatSessionId": "sess_aa893e95-fed3-4cf3-a991-c8a4fabfaf85",
+        "timestamp": 1796116205489
+      }
+    ],
+    "2.2 Write property test for Property 1 in `tests/api/test_app.py`": [
+      {
+        "executionId": "f547f878-15fc-457e-8428-d17e3204a072",
+        "chatSessionId": "sess_aa893e95-fed3-4cf3-a991-c8a4fabfaf85",
+        "timestamp": 1796116205860
+      },
+      {
+        "executionId": "f547f878-15fc-457e-8428-d17e3204a072",
+        "chatSessionId": "sess_aa893e95-fed3-4cf3-a991-c8a4fabfaf85",
+        "timestamp": 1796116493797
+      }
+    ],
+    "2.3 Write property test for Property 3 in `tests/api/test_app.py`": [
+      {
+        "executionId": "f547f878-15fc-457e-8428-d17e3204a072",
+        "chatSessionId": "sess_aa893e95-fed3-4cf3-a991-c8a4fabfaf85",
+        "timestamp": 1796116668648
+      },
+      {
+        "executionId": "f547f878-15fc-457e-8428-d17e3204a072",
+        "chatSessionId": "sess_aa893e95-fed3-4cf3-a991-c8a4fabfaf85",
+        "timestamp": 1796116995117
+      }
+    ],
+    "2.4 Write example tests in `tests/api/test_app.py`": [
+      {
+        "executionId": "f547f878-15fc-457e-8428-d17e3204a072",
+        "chatSessionId": "sess_aa893e95-fed3-4cf3-a991-c8a4fabfaf85",
+        "timestamp": 1796116997764
+      },
+      {
+        "executionId": "f547f878-15fc-457e-8428-d17e3204a072",
+        "chatSessionId": "sess_aa893e95-fed3-4cf3-a991-c8a4fabfaf85",
+        "timestamp": 1796117857880
+      }
+    ],
+    "2. Write the Graveyard_App (`revenant/api/app.py`)": [
+      {
+        "executionId": "f547f878-15fc-457e-8428-d17e3204a072",
+        "chatSessionId": "sess_aa893e95-fed3-4cf3-a991-c8a4fabfaf85",
+        "timestamp": 1796117858149
+      }
+    ],
+    "4.1 Write `Hero`, `Timeline`, `HeartMonitor` and `Gaps` in `src/sections/`": [
+      {
+        "executionId": "3dd8f43c-a677-4a38-a295-0cc3adcfc51d",
+        "chatSessionId": "sess_e173d154-f859-447f-82f8-09f63bf669dd",
+        "timestamp": 1796154232749
+      },
+      {
+        "executionId": "3dd8f43c-a677-4a38-a295-0cc3adcfc51d",
+        "chatSessionId": "sess_e173d154-f859-447f-82f8-09f63bf669dd",
+        "timestamp": 1796154635321
+      }
+    ],
+    "4.2 Write `Proof` and `Footer` in `src/sections/` and wire all sections into `App.tsx`": [
+      {
+        "executionId": "3dd8f43c-a677-4a38-a295-0cc3adcfc51d",
+        "chatSessionId": "sess_e173d154-f859-447f-82f8-09f63bf669dd",
+        "timestamp": 1796154635911
+      },
+      {
+        "executionId": "3dd8f43c-a677-4a38-a295-0cc3adcfc51d",
+        "chatSessionId": "sess_e173d154-f859-447f-82f8-09f63bf669dd",
+        "timestamp": 1796154957535
+      }
+    ],
+    "4. Write the story sections": [
+      {
+        "executionId": "3dd8f43c-a677-4a38-a295-0cc3adcfc51d",
+        "chatSessionId": "sess_e173d154-f859-447f-82f8-09f63bf669dd",
+        "timestamp": 1796154957808
       }
     ]
   }

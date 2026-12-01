@@ -67,8 +67,8 @@ the design's acceptance procedure and the final checks. Everything is finished o
       `/api/graveyard` response
     - _Requirements: 2.10, 2.11, 2.12_
 
-- [ ] 2. Write the Graveyard_App (`revenant/api/app.py`)
-  - [ ] 2.1 Write `revenant/api/app.py`
+- [x] 2. Write the Graveyard_App (`revenant/api/app.py`)
+  - [x] 2.1 Write `revenant/api/app.py`
     - `resolve_root()`: `REVENANT_ROOT` else `Path(revenant.__file__).parent.parent`
     - `load_revenant(root)`: read `crypt/yahoo-finance-ichart/server.py` bytes, `compile(..., str(path), "exec")`,
       `exec` into a fresh `types.ModuleType("revenant_crypt_yahoo_finance_ichart")` with `__file__` set to the real
@@ -85,17 +85,17 @@ the design's acceptance procedure and the final checks. Everything is finished o
       at `/` last; `app = create_app(resolve_root())`
     - UI_Routes add no `X-Revenant-Donor` header
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7_
-  - [ ] 2.2 Write property test for Property 1 in `tests/api/test_app.py`
+  - [x] 2.2 Write property test for Property 1 in `tests/api/test_app.py`
     - **Property 1: dist_file containment**: for any path built from `..`, `%2e%2e`, `%252e`, `\`, `/`, absolute
       paths, drive letters and real file names, `dist_file(dist, path)` returns None or a regular file inside
       `dist.resolve()` (fixture `dist` in `tmp_path` with a sibling secret file)
     - **Validates: Requirements 1.4, 1.10**
-  - [ ] 2.3 Write property test for Property 3 in `tests/api/test_app.py`
+  - [x] 2.3 Write property test for Property 3 in `tests/api/test_app.py`
     - **Property 3: Fall-through equality**: for any `/table.csv` query (symbol from `donor_symbols` or junk;
       months, days, years; `g` in d/w/m/empty), a `TestClient` on the Graveyard_App and one on `load_revenant(root)`
       return equal status, `Content-Type`, `X-Revenant-Donor` and body bytes; both clients module-scoped
     - **Validates: Requirements 1.7, 1.8**
-  - [ ] 2.4 Write example tests in `tests/api/test_app.py`
+  - [x] 2.4 Write example tests in `tests/api/test_app.py`
     - Req 1.8: the demo query, the same with `s=ZZZZ`, and with `g=w`: all four items equal between the
       Graveyard_App and the Revenant_Server's own app
     - Req 1.10: with a `web/dist/` fixture present, drive `DistOrRevenant` with hand-built ASGI scopes whose
@@ -140,20 +140,20 @@ the design's acceptance procedure and the final checks. Everything is finished o
       the status code or error text; otherwise render the seven sections in order (Hero, Timeline, HeartMonitor,
       Gaps, TryIt, Proof, Footer) as placeholders in `src/sections/` to be filled by tasks 4 and 5
     - Check: `npm run build` passes and `web/dist/index.html` holds the Req 5.7 tags
-    - _Requirements: 3.1, 3.2, 3.4, 3.5, 4.2, 4.3, 4.4, 4.8, 5.7_
+    - _Requirements: 3.1, 3.2, 3.7, 3.9, 4.2, 4.3, 4.4, 4.8, 5.7_
 
-- [ ] 4. Write the story sections
+- [x] 4. Write the story sections
   - Cut-rule reminder: if `npm run build` is not working by 12:00 PT on 2026-12-01, replace `web/` with one static HTML page plus inline JS that reads `/api/graveyard`; Requirements 1–6 stay the same.
-  - [ ] 4.1 Write `Hero`, `Timeline`, `HeartMonitor` and `Gaps` in `src/sections/`
+  - [x] 4.1 Write `Hero`, `Timeline`, `HeartMonitor` and `Gaps` in `src/sections/`
     - Hero: `name`, "died <died>", every host in tombstone order, oldest and newest capture dates
-    - Timeline: Exhume, Autopsy, Reanimate, Pulse, Haunt in order with the Req 3.4 figures ("<passed> of <total>",
+    - Timeline: Exhume, Autopsy, Reanimate, Pulse, Haunt in order with the Req 3.7 figures ("<passed> of <total>",
       `pulseSummary` then the PL6 replay text, Dead → Alive status and "library unmodified" only when true)
     - HeartMonitor: SVG with one segment per Beat via `ecgPath`; green path for 200 spikes and flat nulls, amber
       path for downward spikes; CSS `stroke-dashoffset` animation disabled under `prefers-reduced-motion` (trace
       drawn complete); property list with id, title and a status badge (green for pass, amber for gap)
     - Gaps: PL7 and PL8 fixed captions, the property title for any other gap id
-    - _Requirements: 3.3, 3.4, 3.5, 3.6, 3.7, 5.1, 5.3, 5.4_
-  - [ ] 4.2 Write `Proof` and `Footer` in `src/sections/` and wire all sections into `App.tsx`
+    - _Requirements: 3.4, 3.7, 3.9, 3.13, 3.14, 5.1, 5.3, 5.4_
+  - [x] 4.2 Write `Proof` and `Footer` in `src/sections/` and wire all sections into `App.tsx`
     - Proof: Dead_Log and Alive_Log side by side at ≥768 px (`md:` grid), stacked Dead first below; fields
       `status`, `call`, `library`, `library_unmodified`, `rows`, `error`, `ran_at_utc` with null as "—"; Alive_Log
       `sample` table, one row per date in order, columns Open, High, Low, Close, Volume, Adj Close, values as given
@@ -163,7 +163,7 @@ the design's acceptance procedure and the final checks. Everything is finished o
       to 1920 px
     - Check: `npm run build` passes; with uvicorn running, view the page at 360 px wide and with reduced motion
       emulated in the browser devtools, and note the result in the task report
-    - _Requirements: 3.8, 3.9, 3.10, 5.1, 5.2_
+    - _Requirements: 3.15, 3.17, 3.19, 5.1, 5.2_
 
 - [ ] 5. Write the Try it section
   - Cut-rule reminder: if `npm run build` is not working by 12:00 PT on 2026-12-01, replace `web/` with one static HTML page plus inline JS that reads `/api/graveyard`; Requirements 1–6 stay the same.
@@ -206,6 +206,61 @@ the design's acceptance procedure and the final checks. Everything is finished o
     - Paste both outputs into the task report; fix only the Dockerfile or `.dockerignore` if a check fails
     - _Requirements: 6.1, 6.2, 6.3, 6.4_
 
+- [ ] 8. Design polish
+  - Cut-rule reminder: if `npm run build` is not working by 12:00 PT on 2026-12-01, replace `web/` with one static HTML page plus inline JS that reads `/api/graveyard`; Requirements 1–6 stay the same.
+  - Runs after task 5 and before tasks 6 and 7, so the Docker check and the final checks use the finished page.
+  - Frontend only: no change to `revenant/api`, the Graveyard_Document or any Python test.
+  - [ ] 8.1 Intro, status banner, Kiro section, type scale, section order
+    - Add `Intro`, `StatusBanner` and `KiroSection` in `src/sections/`
+    - Intro: wordmark "REVENANT" and the line "Resurrects dead APIs from their remains in the Internet Archive."
+    - StatusBanner: when Haunt `status` is `alive` and Alive_Log `status` is `ALIVE`, a green dot with
+      `motion-safe:animate-pulse`, "ALIVE again", the sentence "The unmodified <library> client got <rows> rows back
+      from <hosts[0]>." ("unmodified " only when `library_unmodified` is true) and `<a href="#try-it">Try it ↓</a>`;
+      otherwise the Haunt `status` text in amber, no dot, no "ALIVE again"
+    - KiroSection: heading "How Kiro built this", the fixed Req 3.18 list with `reanimate.kiro_version` and
+      `reanimate.build_seconds`, and a link to `https://github.com/Manthan-1610/revenant/tree/main/.kiro/specs`
+    - `App.tsx`: render Intro, Hero, StatusBanner, Timeline, HeartMonitor, Gaps, TryIt, Proof, KiroSection, Footer in
+      that order; on a network error or non-200, render Intro plus the status / error message in place of the rest
+    - Give the TryIt section `id="try-it"`
+    - Type and spacing per design: body `text-[15px] md:text-base`, section headings `text-2xl` or larger, sections
+      `space-y-8 md:space-y-12`
+    - _Requirements: 3.1, 3.2, 3.3, 3.5, 3.6, 3.18, 5.1, 5.3, 5.4, 5.8_
+  - [ ] 8.2 Heart monitor as a real ECG
+    - Rewrite `ecgPath(beats, step, height): { line, amber, width }` in `src/lib.ts`: `line` is one continuous path on
+      a flat baseline with a narrow sharp spike per Beat (up for 200, down for other integers, none for null);
+      `amber` holds only the downward spike segments at the same x/y, so it lies on `line`; `width = beats.length *
+      step`; export `BEAT_STEP = 12`
+    - Add `beatReadout(beats, passSummary)` in `src/lib.ts`; with the committed data it gives
+      "300 requests · 243 × 200 · 57 × 404 · PL1–PL6 pass"; the "<cother> × <codes> · " part is left out when cother is 0
+    - `HeartMonitor`: readout above the trace; `<div class="overflow-x-auto">` holding an SVG `width` px wide; a
+      faint low-opacity grey `<pattern>` grid behind; glow (`feGaussianBlur` or CSS `drop-shadow`) on the green path
+      only; amber path over it
+    - Sweep: both paths inside one `<clipPath>` whose `<rect>` animates once with `transform: scaleX(0→1)`
+      (`transform-box: fill-box; transform-origin: left`, about 4 s, `forwards`); under
+      `prefers-reduced-motion: reduce` set `animation: none; transform: none`, so the rect stays full width and the
+      trace is complete and static
+    - _Requirements: 3.9, 3.10, 3.11, 3.12, 5.1, 5.2, 5.3, 5.4_
+  - [ ] 8.3 Stage verbs, connector and proof labels
+    - `Timeline`: a fixed `STAGE_VERBS` map with the five Req 3.7 phrases, shown on each card above its figures;
+      cards stack below `lg`; at `lg:` (1024 px) a 5-column row with a thin connector line or arrow between
+      consecutive cards
+    - Add `callParts(call)` in `src/lib.ts`: segments split directly after each comma
+    - `Proof`: a fixed `LABELS` map (Status, Call, Library, Library unmodified, Rows returned, Error, Ran at (UTC));
+      true/false as "yes"/"no", null as "—"; Dead_Log `status` in amber, Alive_Log `status` in green; `call` rendered
+      from `callParts` as React text with `<wbr />` after each comma (never innerHTML), in a box with
+      `overflow-x-auto` so a segment wider than the box scrolls inside it
+    - _Requirements: 3.7, 3.8, 3.15, 3.16, 5.1, 5.2_
+  - [ ] 8.4 Check and report
+    - `npm run build` passes in `web/`
+    - With `.venv\Scripts\uvicorn revenant.api.app:app` running, check in the browser: at 360 px wide, no horizontal
+      page scroll, and the heart monitor and the call boxes scroll inside themselves; at 1280 px, the timeline
+      connectors are visible; with reduced motion emulated in devtools, the trace is complete and static and the
+      banner dot is static
+    - The task report SHALL state the SVG width in px for the committed Beats, the beat spacing used, and exactly how
+      the sweep and the dot pulse are turned off under reduced motion
+    - Commit `graveyard: task 8 - Design polish`, staging files by name
+    - _Requirements: 3.8, 3.10, 5.2, 5.3, 5.4_
+
 - [ ] 7. Acceptance and final checks
   - [ ] 7.1 Run the Pulse_Check against the Graveyard_App
     - From the repo root with the venv active, run the design's PowerShell procedure (Testing Strategy,
@@ -245,10 +300,14 @@ the design's acceptance procedure and the final checks. Everything is finished o
     { "id": 2, "tasks": ["1.3", "2.2", "4.1"] },
     { "id": 3, "tasks": ["2.3", "4.2"] },
     { "id": 4, "tasks": ["2.4", "5.1"] },
-    { "id": 5, "tasks": ["6.1"] },
-    { "id": 6, "tasks": ["6.2"] },
-    { "id": 7, "tasks": ["7.1"] },
-    { "id": 8, "tasks": ["7.2"] }
+    { "id": 5, "tasks": ["8.1"] },
+    { "id": 6, "tasks": ["8.2"] },
+    { "id": 7, "tasks": ["8.3"] },
+    { "id": 8, "tasks": ["8.4"] },
+    { "id": 9, "tasks": ["6.1"] },
+    { "id": 10, "tasks": ["6.2"] },
+    { "id": 11, "tasks": ["7.1"] },
+    { "id": 12, "tasks": ["7.2"] }
   ]
 }
 ```
