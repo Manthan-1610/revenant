@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -495,12 +496,17 @@ BLOCKED = (
 
 def test_exhume_help_works_without_hypothesis() -> None:
     """Req 1.7: with `hypothesis` unimportable, `revenant exhume --help` still works."""
+    # The child writes UTF-8 (Rich box characters); decode it as UTF-8 whatever the console
+    # code page is (cp1252 on a default Windows terminal).
+    env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
     result = subprocess.run(
         [sys.executable, "-B", "-c", BLOCKED],
         check=False,
         cwd=REPO,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        env=env,
         timeout=60,
     )
     assert result.returncode == 0, result.stderr
