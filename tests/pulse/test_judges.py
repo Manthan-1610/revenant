@@ -163,7 +163,7 @@ def test_aggregate_examples() -> None:
         ("none", set()),
         ("oldest_first", {"PL2"}),
         ("fixed6_prices", {"PL4"}),
-        ("dropped_row", {"PL3"}),
+        ("dropped_row", set()),  # 2015-12-01 lies outside the Demo range
         ("wrong_header", {"PL1"}),
     ],
 )
@@ -172,6 +172,17 @@ def test_each_defect_fails_its_judge_on_the_demo(
 ) -> None:
     """Req 8.2 on the Demo_Request (AAPL 2016-01-04..08)."""
     assert _failed(oracle, defect, oracle.demo) == want
+
+
+@pytest.mark.parametrize("months", ["roll", "cap"])
+def test_dropped_row_fails_the_month12_example(oracle: Oracle, months: str) -> None:
+    """Req 4.4, 8.2: every accepted month-12 answer holds AAPL 2015-12-01, so dropping it fails PL3."""
+    ref = reference(oracle, j.MONTH12, months)  # type: ignore[arg-type]
+    observed = defects.dropped_row(oracle, j.MONTH12, ref)
+    assert observed != ref
+    failure = j.judge_month12(oracle, observed)
+    assert failure is not None and failure.expected == "row 2015-12-01"
+    assert failure.observed == "missing"
 
 
 def test_one_indexed_months_fails_pl3(oracle: Oracle) -> None:
@@ -215,9 +226,10 @@ DEFECT_FAILS: dict[str, set[str]] = {
 UNCONSTRAINED: dict[str, set[str]] = {"one_indexed_months": {"PL1"}}
 P5_DEFECTS = tuple(sorted(d for d in DEFECTS if d != "none"))
 
-# Distinct after lower(); AAPL lets `dropped_row` (AAPL 2016-01-06) hit fixture donors too.
+# Distinct after lower(); AAPL lets `dropped_row` (AAPL 2015-12-01) hit fixture donors too.
 P5_SYMBOLS = ("AAPL", "^GSPC", "msft", "Brk.B", "7203.T")
-DROPPED_DATE = date(2016, 1, 6)
+# Every AAPL fixture donor holds the row `dropped_row` drops (DROPPED_PREFIX, a Tuesday).
+DROPPED_DATE = date(2015, 12, 1)
 p5_days = st.dates(min_value=date(2015, 10, 1), max_value=date(2016, 3, 31)).filter(
     lambda d: d.weekday() < 5
 )

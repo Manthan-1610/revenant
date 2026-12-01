@@ -41,7 +41,9 @@ from revenant.reanimate.record import DonorIndex
 
 CHARSET = "; charset=utf-8"
 DROPPED_SYMBOL = "AAPL"
-DROPPED_PREFIX = b"2016-01-06,"  # inside the Demo range, so it is hit often
+# Every accepted answer to the PL3 month-12 example (Req 4.4) contains 2015-12-01, so PL3
+# catches this mutant through that explicit example under any seed.
+DROPPED_PREFIX = b"2015-12-01,"
 WRONG_HEADER = b"Date,Open,High,Low,Close,Volume,Adj. Close*"
 
 REPO = Path(__file__).resolve().parents[3]
@@ -209,7 +211,7 @@ def unknown_200(oracle: Oracle, query: Query, observed: Observed) -> Observed:
 
 
 def dropped_row(oracle: Oracle, query: Query, observed: Observed) -> Observed:
-    """200 for AAPL: the line starting `2016-01-06,` is left out."""
+    """200 for AAPL: the line starting `2015-12-01,` is left out."""
     if not _csv_200(observed) or query.get("s") != DROPPED_SYMBOL:
         return observed
     first, rows = split_body(observed.body)

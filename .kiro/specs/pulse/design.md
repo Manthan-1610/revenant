@@ -298,7 +298,7 @@ transform; `MUTANT_LOG` (env, optional) appends each raw request target to a fil
 | `one_indexed_months` | request: rewrite present, `int()`-able `a` and `d` to `int(v) - 1` before the inner app (a 1-indexed reading); the inner app rolls `-1` to December of the year before |
 | `fixed6_prices` | 200: Open, High, Low, Close, Adj Close rewritten as `f"{Decimal(v):.6f}"` (`61.18` → `61.180000`) |
 | `unknown_200` | request whose decoded `s` is absent, empty, or neither a Donor_Symbol nor a Lowercase_Variant: answer 200 `text/csv` with the Header_Line only, same `X-Revenant-Donor: none` |
-| `dropped_row` | 200 for AAPL: drop the line starting `2016-01-06,` (inside the Demo range, so it is hit often) |
+| `dropped_row` | 200 for AAPL: drop the line starting `2015-12-01,`. Every accepted answer to the PL3 month-12 example (Req 4.4) contains this date, so PL3 catches it under any seed |
 | `wrong_header` | 200: replace the first line with `Date,Open,High,Low,Close,Volume,Adj. Close*` |
 
 The middleware buffers the inner response, transforms the body, and recomputes `Content-Length`; every other
