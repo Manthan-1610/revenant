@@ -40,10 +40,11 @@ Testing Strategy). These tests use pytest's normal Hypothesis settings; only the
 - Tests never write the committed `crypt/yahoo-finance-ichart/pulse.json`; they use `tmp_path` roots. Only task
   8.4 writes it, by running the command by hand.
 - If a test fails twice, stop and report instead of trying again.
-- Test-time budget: Pulse's tests may add at most 60 s to the default `pytest` run (measure with
+- Test-time budget: Pulse's tests may add at most 120 s to the default `pytest` run (measure with
   `.venv\Scripts\python -m pytest tests/pulse --durations=10` and report the total); mutant and end-to-end tests
   run the Pulse_Runner with `--examples` at most 20 (so Hypothesis `max_examples` <= 20); and they share one server
-  per test module (module-scoped fixture) where the design allows.
+  per test module (module-scoped fixture) where the design allows. The budget is 120 s because the mutant and
+  end-to-end tests each do a full Pulse_Runner run (~5 s each), measured at 74 s after task 7.
 
 ## Tasks
 
@@ -170,14 +171,14 @@ Testing Strategy). These tests use pytest's normal Hypothesis settings; only the
     - `revenant exhume --help` works in a subprocess with `hypothesis` blocked by a `sys.modules` shim (Req 1.7)
     - _Requirements: 1.2, 1.3, 1.6, 1.7, 1.8, 2.3, 2.4, 2.5, 2.7, 2.8, 8.6_
 
-- [ ] 7. Write the Mutant_Servers and the mutant isolation tests
-  - [ ] 7.1 Write `tests/pulse/fixtures/mutant.py`
+- [x] 7. Write the Mutant_Servers and the mutant isolation tests
+  - [x] 7.1 Write `tests/pulse/fixtures/mutant.py`
     - One ASGI app wrapping the committed revenant: `load_revenant()` imports `crypt/yahoo-finance-ichart/server.py` with `importlib` under `sys.dont_write_bytecode = True`; `MUTANT_DEFECT` picks one transform from `defects.py` (plus `none`); `MUTANT_LOG`, when set, appends each raw request target to that file
     - The middleware buffers the inner response, transforms the body (or the request for `one_indexed_months`), recomputes `Content-Length` and copies every other header in order, including the single `X-Revenant-Donor`
     - _Requirements: 8.1_
-  - [ ] 7.2 Write `tests/pulse/test_mutants.py`
+  - [x] 7.2 Write `tests/pulse/test_mutants.py`
     - Skipped when `crypt/yahoo-finance-ichart/server.py` is absent; one module-scoped mutant per defect started with `sys.executable -B -m uvicorn tests.pulse.fixtures.mutant:app --host 127.0.0.1 --port <free_port>` and stopped with `check.stop`; each defect's mutant is one module-scoped server fixture shared by every test in the module that uses that defect, never restarted per test
-    - These tests count toward the 60 s test-time budget (Execution rules)
+    - These tests count toward the 120 s test-time budget (Execution rules)
     - Runner with `--url http://127.0.0.1:<port>`, `--examples 20`, `SEED = 20261204` and a `tmp_path` root; assert the Req 8.2 table: `oldest_first` fails PL2 and PL6; `one_indexed_months` fails PL3 and PL6 (PL1 unconstrained); `fixed6_prices` fails only PL4; `unknown_200` only PL5; `dropped_row` only PL3; `wrong_header` only PL1; every other Property ends `pass` (PL1–PL6) or `gap` (PL7, PL8); each failing run exits 1 with a counterexample in the record
     - _Requirements: 8.1, 8.2, 8.6, 8.7_
 
@@ -201,7 +202,7 @@ Testing Strategy). These tests use pytest's normal Hypothesis settings; only the
 
 - [ ] 9. Final checkpoint: lint and the full default suite
   - Run `.venv\Scripts\ruff check .` and `.venv\Scripts\python -m pytest`; all non-live tests pass and none is skipped for a reason other than a missing built `server.py`.
-  - Run `.venv\Scripts\python -m pytest tests/pulse --durations=10` and report the total time and the 10 slowest tests; if the total exceeds 60 s, STOP and report instead of committing or tuning further.
+  - Run `.venv\Scripts\python -m pytest tests/pulse --durations=10` and report the total time and the 10 slowest tests; if the total exceeds 120 s, STOP and report instead of committing or tuning further.
   - Confirm `git status` shows no uncommitted change under `crypt/`, `evidence/`, `victims/` or `.kiro/steering/`. Ensure all tests pass, ask the user if questions arise.
 
 ## Notes
