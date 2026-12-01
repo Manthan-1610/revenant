@@ -15,5 +15,8 @@ web/dist/
 
 # NOTE: never ignore .kiro/ — the hackathon requires it in the repo.
 
+# Screen recordings for the demo video (published on YouTube, not in the repo)
+videos/
+
 # Exhume: stored CDX Listings are a regenerable cache (several MB per host)
 evidence/*/cdx/
