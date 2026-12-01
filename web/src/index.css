@@ -27,3 +27,27 @@
     font-family: var(--font-sans);
   }
 }
+
+/* Heart monitor reveal (Req 5.3, 5.4): the mask stroke has pathLength 1, so a dash offset of
+   1 hides the trace and 0 shows it all. Without reduced motion it sweeps left to right; with
+   reduced motion there is no animation and the static offset 0 draws the trace complete. */
+@keyframes ecg-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.ecg-reveal {
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 0;
+  animation: ecg-draw 6s linear both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ecg-reveal {
+    animation: none;
+  }
+}
