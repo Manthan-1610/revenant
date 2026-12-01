@@ -7,9 +7,10 @@ ascending order and the reason counts are built in a fixed order (design D1).
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime
 from pathlib import Path
+from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
 from revenant.autopsy.body import ISO_FORMAT, parse_body
@@ -17,9 +18,20 @@ from revenant.autopsy.evidence import AutopsyError
 from revenant.exhume.models import Index, IndexEntry
 from revenant.pulse.oracle import DAILY, Oracle, donor_for
 from revenant.pulse.query import Failure, Observed, Query
+from revenant.pulse.record import PropertyResult, ReplaySummary, Status, property_result
+
+if TYPE_CHECKING:
+    from revenant.pulse.target import PulseContext
 
 FIXED_REASONS = ("error", "older_era")
 LATER_REASONS = ("other_header", "no_donor", "out_of_coverage", "self")
+
+# PL6 row of the design's Property table (properties.SPECS reuses it; this module stays free
+# of Hypothesis).
+PL6_ID = "PL6"
+PL6_TITLE = "Archive replay"
+PL6_CITES = ("Gen 1.1–1.3, 3.1, 4.7, 5.2", "F15, F16")
+MIN_REPLAYS = 5  # Req 5.4: fewer Replay_Captures give PL6 Status `gap`
 
 
 @dataclass(frozen=True)
@@ -131,3 +143,53 @@ def judge_replay(
         if want != got:
             return Failure(request, f"row {i + 1}: {want}", f"row {i + 1}: {got}")
     return None
+
+
+def _archived_dates(oracle: Oracle, entry: IndexEntry, evidence_root: Path) -> list[date]:
+    """Row_Dates of the stored body's Data_Rows, in body order (Comment_Lines excluded, F16)."""
+    path = evidence_root / entry.path
+    return _row_dates(parse_body(path.read_bytes(), path).rows, oracle.row_date_format)
+
+
+def run_pl6(ctx: PulseContext, classification: Classification) -> PropertyResult:
+    """PL6 (Req 5.2-5.5): replay every Replay_Capture once, in ascending key order.
+
+    Fewer than MIN_REPLAYS Replay_Captures give `gap` with no request sent (Req 5.4).
+    `--examples` is ignored. The first failing capture is the counterexample; its
+    Evidence_Index key leads `expected` (Req 5.3).
+    """
+    start = ctx.clock()
+    keys = sorted(classification.replay_keys)
+    summary = ReplaySummary(
+        text=f"replayed {len(keys)} of {len(ctx.index.entries)}",
+        replay_keys=keys,
+        self_keys=sorted(classification.self_keys),
+        reasons=dict(classification.reasons),
+    )
+    if len(keys) < MIN_REPLAYS:
+        return _pl6("gap", 0, ctx.elapsed_ms(start), summary)
+    first: Failure | None = None
+    for key in keys:
+        entry = ctx.index.entries[key]
+        archived = _archived_dates(ctx.oracle, entry, ctx.evidence_root)
+        request = ctx.oracle.endpoint_path + "?" + replay_query(entry.original)
+        observed = ctx.target.get(request, PL6_ID)
+        failure = judge_replay(
+            archived, observed, row_date_format=ctx.oracle.row_date_format, request=request
+        )
+        if failure is not None and first is None:
+            first = replace(failure, expected=f"{key}: {failure.expected}")
+    status: Status = "pass" if first is None else "fail"
+    return _pl6(status, len(keys), ctx.elapsed_ms(start), summary, first)
+
+
+def _pl6(
+    status: Status,
+    examples_run: int,
+    elapsed_ms: int,
+    summary: ReplaySummary,
+    failure: Failure | None = None,
+) -> PropertyResult:
+    return property_result(
+        PL6_ID, PL6_TITLE, PL6_CITES, status, examples_run, elapsed_ms, failure, summary
+    )

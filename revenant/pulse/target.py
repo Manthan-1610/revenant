@@ -16,6 +16,7 @@ from typing import Self
 
 import httpx
 
+from revenant.exhume.models import Index
 from revenant.pulse.oracle import Oracle
 from revenant.pulse.query import Observed
 from revenant.pulse.record import MAX_BEATS, Beat
@@ -116,6 +117,30 @@ class HttpTarget:
 
 def _ms(seconds: float) -> int:
     return max(0, round(seconds * 1000))
+
+
+@dataclass(frozen=True)
+class RunConfig:
+    """`--seed` and `--examples` of one run (Req 7.1)."""
+
+    seed: int
+    examples: int
+
+
+@dataclass(frozen=True)
+class PulseContext:
+    """What every Property runs against: the Oracle, the Target, the run config, the
+    Evidence_Index with its root (PL6) and a monotonic clock for `elapsed_ms`."""
+
+    oracle: Oracle
+    target: HttpTarget
+    config: RunConfig
+    index: Index
+    evidence_root: Path
+    clock: Callable[[], float] = time.monotonic
+
+    def elapsed_ms(self, start: float) -> int:
+        return _ms(self.clock() - start)
 
 
 @dataclass(frozen=True)

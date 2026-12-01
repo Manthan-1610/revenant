@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from revenant.pulse.query import Failure
 
 Status = Literal["pass", "fail", "gap", "not_run"]
 Overall = Literal["alive", "failing", "flatline"]
@@ -109,3 +112,31 @@ class PulseRecord(BaseModel):
         if not expected_ok:
             raise ValueError(f"overall {self.overall!r} disagrees with the property statuses")
         return self
+
+
+def property_result(
+    prop_id: str,
+    title: str,
+    cites: Sequence[str],
+    status: Status,
+    examples_run: int,
+    elapsed_ms: int,
+    failure: Failure | None = None,
+    replay: ReplaySummary | None = None,
+) -> PropertyResult:
+    """A PropertyResult; `failure` becomes the counterexample (given only for `fail`)."""
+    counterexample = None
+    if failure is not None:
+        counterexample = Counterexample(
+            request=failure.request, expected=failure.expected, observed=failure.observed
+        )
+    return PropertyResult(
+        id=prop_id,
+        title=title,
+        cites=list(cites),
+        status=status,
+        examples_run=examples_run,
+        elapsed_ms=elapsed_ms,
+        counterexample=counterexample,
+        replay=replay,
+    )
