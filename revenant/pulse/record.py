@@ -159,10 +159,24 @@ def exit_code_of(overall: Overall) -> int:
     return 0 if overall == "alive" else 1
 
 
+def _redact(value: object, redactor: Callable[[str], str]) -> object:
+    """Every string (dict keys included) of a JSON-mode dump, passed through the Redactor."""
+    if isinstance(value, str):
+        return redactor(value)
+    if isinstance(value, dict):
+        return {redactor(k): _redact(v, redactor) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_redact(v, redactor) for v in value]
+    return value
+
+
 def write_record(path: Path, record: PulseRecord, redactor: Callable[[str], str]) -> None:
-    """Redact the JSON (Req 7.5), re-validate it (redaction must keep a valid record), then
-    write it atomically, so an earlier record stays unchanged until the new one is complete
-    (Req 7.3)."""
-    text = redactor(record.model_dump_json(indent=2)) + "\n"
-    PulseRecord.model_validate_json(text)
+    """Pass every string of the record through the Redactor (Req 7.5), re-validate it
+    (redaction must keep a valid record), then write it atomically, so an earlier record stays
+    unchanged until the new one is complete (Req 7.3).
+
+    Strings are redacted before serialization, not the JSON text: redacting the text could
+    split a JSON escape (`\\n` followed by an email gives `\\[REDACTED]`) and corrupt the file."""
+    redacted = PulseRecord.model_validate(_redact(record.model_dump(mode="json"), redactor))
+    text = redacted.model_dump_json(indent=2) + "\n"
     atomic_write(path, text.encode("utf-8"))
