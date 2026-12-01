@@ -397,6 +397,73 @@
         "chatSessionId": "sess_d09240c6-2772-4ff4-8f2b-aa54cd41c3c0",
         "timestamp": 1796109340306
       }
+    ],
+    "8.1 Write `tests/pulse/test_committed.py`": [
+      {
+        "executionId": "3ed2f699-9852-44a5-8b3b-444d8a88b543",
+        "chatSessionId": "sess_90e7b344-67af-4c7b-bd41-de12fed19fb3",
+        "timestamp": 1796109713997
+      },
+      {
+        "executionId": "3ed2f699-9852-44a5-8b3b-444d8a88b543",
+        "chatSessionId": "sess_90e7b344-67af-4c7b-bd41-de12fed19fb3",
+        "timestamp": 1796109800527
+      }
+    ],
+    "8.2 Add the cross-process determinism test to `tests/pulse/test_determinism.py`": [
+      {
+        "executionId": "3ed2f699-9852-44a5-8b3b-444d8a88b543",
+        "chatSessionId": "sess_90e7b344-67af-4c7b-bd41-de12fed19fb3",
+        "timestamp": 1796109800823
+      },
+      {
+        "executionId": "3ed2f699-9852-44a5-8b3b-444d8a88b543",
+        "chatSessionId": "sess_90e7b344-67af-4c7b-bd41-de12fed19fb3",
+        "timestamp": 1796109977072
+      }
+    ],
+    "8.3 Write the live test in `tests/pulse/test_live.py`": [
+      {
+        "executionId": "3ed2f699-9852-44a5-8b3b-444d8a88b543",
+        "chatSessionId": "sess_90e7b344-67af-4c7b-bd41-de12fed19fb3",
+        "timestamp": 1796109977464
+      },
+      {
+        "executionId": "3ed2f699-9852-44a5-8b3b-444d8a88b543",
+        "chatSessionId": "sess_90e7b344-67af-4c7b-bd41-de12fed19fb3",
+        "timestamp": 1796110061634
+      }
+    ],
+    "8.4 Run Pulse by hand and commit the Pulse_Record": [
+      {
+        "executionId": "3ed2f699-9852-44a5-8b3b-444d8a88b543",
+        "chatSessionId": "sess_90e7b344-67af-4c7b-bd41-de12fed19fb3",
+        "timestamp": 1796110062388
+      },
+      {
+        "executionId": "3ed2f699-9852-44a5-8b3b-444d8a88b543",
+        "chatSessionId": "sess_90e7b344-67af-4c7b-bd41-de12fed19fb3",
+        "timestamp": 1796110347361
+      }
+    ],
+    "8. Run the committed revenant end to end and commit its Pulse_Record": [
+      {
+        "executionId": "3ed2f699-9852-44a5-8b3b-444d8a88b543",
+        "chatSessionId": "sess_90e7b344-67af-4c7b-bd41-de12fed19fb3",
+        "timestamp": 1796110347616
+      }
+    ],
+    "9. Final checkpoint: lint and the full default suite": [
+      {
+        "executionId": "70a0c217-0a82-455d-8a83-ea84e2fd509a",
+        "chatSessionId": "sess_b214aafa-88dc-4599-b0b4-47c7c4b38b80",
+        "timestamp": 1796110744285
+      },
+      {
+        "executionId": "70a0c217-0a82-455d-8a83-ea84e2fd509a",
+        "chatSessionId": "sess_b214aafa-88dc-4599-b0b4-47c7c4b38b80",
+        "timestamp": 1796111133757
+      }
     ]
   }
 }

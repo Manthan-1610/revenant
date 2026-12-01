@@ -182,25 +182,25 @@ Testing Strategy). These tests use pytest's normal Hypothesis settings; only the
     - Runner with `--url http://127.0.0.1:<port>`, `--examples 20`, `SEED = 20261204` and a `tmp_path` root; assert the Req 8.2 table: `oldest_first` fails PL2 and PL6; `one_indexed_months` fails PL3 and PL6 (PL1 unconstrained); `fixed6_prices` fails only PL4; `unknown_200` only PL5; `dropped_row` only PL3; `wrong_header` only PL1; every other Property ends `pass` (PL1–PL6) or `gap` (PL7, PL8); each failing run exits 1 with a counterexample in the record
     - _Requirements: 8.1, 8.2, 8.6, 8.7_
 
-- [ ] 8. Run the committed revenant end to end and commit its Pulse_Record
-  - [ ] 8.1 Write `tests/pulse/test_committed.py`
+- [x] 8. Run the committed revenant end to end and commit its Pulse_Record
+  - [x] 8.1 Write `tests/pulse/test_committed.py`
     - Skipped when `crypt/yahoo-finance-ichart/server.py` is absent; Local_Target from a `tmp_path` copy of the inputs, `SEED = 20261204`, `--examples 20`; the Pulse run happens once in a module-scoped fixture (one Local_Target / server for the module, started and stopped by the runner) and every assertion reads its outcome; assert PL1–PL6 `pass`, PL7 and PL8 `gap`, overall `alive`, exit 0, PL6 `replay.text == "replayed 7 of 160"`, and no `__pycache__/` added to the copy
     - _Requirements: 2.1, 2.7, 5.5, 8.3_
-  - [ ] 8.2 Add the cross-process determinism test to `tests/pulse/test_determinism.py`
+  - [x] 8.2 Add the cross-process determinism test to `tests/pulse/test_determinism.py`
     - One `none` mutant with `MUTANT_LOG`; two subprocesses `python -B -c "from revenant.cli import main; main()" pulse yahoo-finance-ichart --url http://127.0.0.1:<p> --seed 20261204 --examples 20`, each with cwd = its own `tmp_path` copy of the inputs and a fresh `.hypothesis` temp dir, and the log truncated between runs
     - Assert the two logs are byte-equal and both `pulse.json` files are equal after deleting `started_at`, `ended_at`, `elapsed_ms` and Beat `ms`; a third run with another seed gives a different log (design D1)
     - _Requirements: 7.1, 7.2_
-  - [ ] 8.3 Write the live test in `tests/pulse/test_live.py`
+  - [x] 8.3 Write the live test in `tests/pulse/test_live.py`
     - `@pytest.mark.live`, skipped when `REVENANT_URL` is unset: the runner with `--url $REVENANT_URL` on a `tmp_path` root ends `alive` with exit 0
     - _Requirements: 2.2, 8.7_
-  - [ ] 8.4 Run Pulse by hand and commit the Pulse_Record
+  - [x] 8.4 Run Pulse by hand and commit the Pulse_Record
     - Run `.venv\Scripts\revenant pulse yahoo-finance-ichart` from the repo root; confirm exit 0, one line per Property (PL1–PL6 `pass`, PL7 and PL8 `gap`) and `crypt/yahoo-finance-ichart/pulse.json` with overall `alive`; paste the console output into the task report
     - `git status --porcelain` shows no other new or changed file from the run (Req 1.6); `git grep -i -c "<home dir name>" -- crypt/yahoo-finance-ichart/pulse.json` returns nothing
     - Commit `crypt/yahoo-finance-ichart/pulse.json` with the task's test files, staged by name
     - If the run is not `alive`, report the exit code and every counterexample, do not commit the record and do not edit `server.py`; retry at most once, then STOP and report
     - _Requirements: 1.4, 1.6, 7.3, 7.5, 7.6, 8.3_
 
-- [ ] 9. Final checkpoint: lint and the full default suite
+- [x] 9. Final checkpoint: lint and the full default suite
   - Run `.venv\Scripts\ruff check .` and `.venv\Scripts\python -m pytest`; all non-live tests pass and none is skipped for a reason other than a missing built `server.py`.
   - Run `.venv\Scripts\python -m pytest tests/pulse --durations=10` and report the total time and the 10 slowest tests; if the total exceeds 120 s, STOP and report instead of committing or tuning further.
   - Confirm `git status` shows no uncommitted change under `crypt/`, `evidence/`, `victims/` or `.kiro/steering/`. Ensure all tests pass, ask the user if questions arise.

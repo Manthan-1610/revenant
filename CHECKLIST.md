@@ -98,8 +98,8 @@ It's the demo moment and priority #1 in `product.md` ("one API resurrected end t
 
 ### Mon Nov 30: ALIVE + Pulse
 - [x] The unchanged `call_dead_api.py` prints **[ALIVE]** through Haunt. Commit the ALIVE log. *(`f7e7360`: `2026-11-30T075705Z-alive.json` + `haunt.json`; Claude verified. Port 8080 is held by an Oracle listener, so use `--port 8081`)*
-- [ ] Screen-record DEAD → `revenant haunt` → ALIVE (THE demo moment)
-- [ ] Pulse tasks: `revenant pulse yahoo-finance-ichart` writes `pulse.json`; every property passes or is reported as an honest gap
+- [x] Screen-record DEAD → `revenant haunt` → ALIVE (THE demo moment) *(recorded; logs `2026-12-01T003401Z-dead` / `003427Z-alive` committed, video kept in gitignored `videos/`)*
+- [x] Pulse tasks: `revenant pulse yahoo-finance-ichart` writes `pulse.json`; every property passes or is reported as an honest gap *(tasks 1–9 done Tue; `ad71b19`: alive, PL1–PL6 pass, PL6 "replayed 7 of 160", PL7/PL8 gaps; 659 tests)*
 - [x] **Must-have:** the ALIVE log is committed
 - [ ] *Cut rule:* if Pulse isn't done tonight, drop the archive-replay property and keep only one mutation fixture
 
