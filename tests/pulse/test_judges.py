@@ -321,3 +321,44 @@ def test_p5_unknown_judge_catches_only_its_defect(oracle: Oracle, data: st.DataO
             assert caught == ("PL5" in DEFECT_FAILS[defect]), defect
         # unknown_200 always changes the 404 into a header-only 200.
         assert (observed != ref) == (defect == "unknown_200"), defect
+
+
+# --- Property 8 ----------------------------------------------------------------------------
+
+p8_failures = st.builds(Failure, st.text(max_size=20), st.text(max_size=20), st.text(max_size=20))
+p8_classes: st.SearchStrategy[j.Class] = st.one_of(st.just("gap"), st.just("ok200"), p8_failures)
+
+
+@st.composite
+def p8_sequences(draw: st.DrawFn) -> list[tuple[str, j.Class]]:
+    """Non-empty `(request, class)` pairs in send order; requests are unique, as each is sent once."""
+    classes = draw(
+        st.one_of(
+            st.lists(st.just("gap"), min_size=1, max_size=8),
+            st.lists(st.just("ok200"), min_size=1, max_size=8),
+            st.lists(st.sampled_from(("gap", "ok200")), min_size=1, max_size=8),
+            st.lists(p8_classes, min_size=1, max_size=8),
+        )
+    )
+    return [(f"/table.csv?s=R{i}", cls) for i, cls in enumerate(classes)]
+
+
+# Feature: pulse, Property 8 (P8): Gap aggregation
+@settings(max_examples=100)
+@given(p8_sequences())
+def test_p8_gap_aggregation(pairs: list[tuple[str, j.Class]]) -> None:
+    """**Validates: Requirements 6.2, 6.3, 6.4, 6.6, 6.7, 6.8**"""
+    result = j.aggregate(pairs)
+    failures = [cls for _, cls in pairs if isinstance(cls, Failure)]
+    kinds = {cls for _, cls in pairs if not isinstance(cls, Failure)}
+    event("failure" if failures else "+".join(sorted(kinds)))
+    assert (result == "gap") == (not failures and kinds == {"gap"})
+    assert (result == "pass") == (not failures and kinds == {"ok200"})
+    if failures:
+        assert result is failures[0]
+    elif kinds == {"gap", "ok200"}:
+        first_gap = next(r for r, c in pairs if c == "gap")
+        first_ok = next(r for r, c in pairs if c == "ok200")
+        assert isinstance(result, Failure)
+        assert result.request == pairs[0][0]
+        assert result.observed == f"gap: {first_gap}; ok200: {first_ok}"
