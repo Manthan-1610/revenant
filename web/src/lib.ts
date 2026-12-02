@@ -140,12 +140,24 @@ export function pulseSummary(properties: PropertyView[]): string {
 }
 
 /**
- * Split a victim-log `call` directly after each comma (Req 3.16). Each segment keeps its
- * trailing comma, so `parts.join("") === call`. The page puts a `<wbr />` between segments,
- * the only places the call text may break.
+ * Split a victim-log `call` directly after each comma and directly after each "." that comes
+ * before the first "(" (Req 3.16), so "ystockquote.get_historical_prices('AAPL', ...)" breaks
+ * after "ystockquote." but never inside an argument. Without a "(" only commas count. Each
+ * segment keeps its characters (trailing separator, leading spaces), so `parts.join("") ===
+ * call`. The page puts a `<wbr />` between segments, the only places the call text may break.
  */
 export function callParts(call: string): string[] {
-  return call.split(/(?<=,)/);
+  const paren = call.indexOf("(");
+  const parts: string[] = [];
+  let start = 0;
+  for (let i = 0; i < call.length; i++) {
+    if (call[i] === "," || (call[i] === "." && i < paren)) {
+      parts.push(call.slice(start, i + 1));
+      start = i + 1;
+    }
+  }
+  if (start < call.length || parts.length === 0) parts.push(call.slice(start));
+  return parts;
 }
 
 /** Split a `YYYY-MM-DD` string into integers, without `Date` (no timezone shifts). */

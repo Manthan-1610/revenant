@@ -287,13 +287,13 @@ the design's acceptance procedure and the final checks. Everything is finished o
     - Commit `graveyard: task 9 - HEAD for UI routes`, staging `revenant/api/app.py`, `tests/api/test_app.py` and the spec files by name
     - _Requirements: 1.12, 1.13_
 
-- [ ] 10. Kiroween redesign
+- [x] 10. Kiroween redesign
   - Frontend only (`web/` and `public/`): no change to `revenant/api`, the Graveyard_Document, Python tests, `crypt/`, `evidence/`, `victims/` or `.kiro/steering/`. Try it behaviour (Req 4.1–4.8) and every Req 3 data rule stay as they are.
   - Visual source of truth: the Design_Reference (`docs/design/graveyard-redesign.html`, `graveyard-redesign-desktop.png`, `graveyard-redesign-360.png`). Where it disagrees with a criterion, the criterion wins; list each case in the task report.
   - Every number comes from `/api/graveyard`; fixed copy only where Req 3 gives it. Icons are inline SVG copied from the mock; no icon library.
   - Commit each sub-task as `graveyard: task 10.N - <title>`, staging files by name. `web/` dependencies pinned exact (`npm install --save-exact`), `package-lock.json` committed.
   - Order: 10.1 first; 10.2 and 10.3 touch different files and may run in parallel; then 10.4; then 10.5.
-  - [ ] 10.1 Tokens, fonts, favicon, icons, motion and helpers
+  - [x] 10.1 Tokens, fonts, favicon, icons, motion and helpers
     - `src/index.css`: Tailwind v4 `@theme` tokens and font stacks per design; keyframes `drift`, `pulse-dot`, `sweep`, the card hover lift and smooth scroll, each switched off under `prefers-reduced-motion: reduce`; `section[id]` scroll margin; purple `:focus-visible` ring
     - `npm install --save-exact @fontsource/cinzel @fontsource/inter @fontsource/jetbrains-mono`; `src/fonts.ts` imports only the latin CSS files listed in the design
     - `public/favicon.svg` replaced by the nav mark; `src/icons.tsx` with the mock's inline SVGs, `aria-hidden="true"`
@@ -301,28 +301,36 @@ the design's acceptance procedure and the final checks. Everything is finished o
     - `ecgPath`'s signature stays compatible, or the existing `HeartMonitor.tsx` is updated in the same commit, so `npm run build` passes after 10.1.
     - Check: `npm run build` passes
     - _Requirements: 3.9, 3.10, 3.20, 3.21, 3.22, 3.23, 3.24, 5.1, 5.3, 5.4, 5.5, 5.6, 5.7, 5.9, 5.10_
-  - [ ] 10.2 Nav, hero and stats strip
+  - [x] 10.2 Nav, hero and stats strip
     - `src/sections/Nav.tsx`, `Hero.tsx` (kicker, h1, sub-copy via `heroSub`, CTAs, `StatusCard` with the Req 3.5/3.6 content and the "Try it ↓" link, `HostChips`, `TombstoneScene`: stars, moon, ground SVG, fog, tombstone with the noise texture and green crack), `StatsStrip.tsx`. `Hero.tsx` replaces the existing file and keeps its `{ doc }: { doc: Graveyard }` props, so the current `App.tsx` still builds; `Nav.tsx` and `StatsStrip.tsx` are new files; do not edit `App.tsx` (10.4 wires it)
     - Check: `npm run build` passes
     - _Requirements: 3.3, 3.4, 3.5, 3.6, 3.20, 3.21, 3.22, 3.24, 5.1, 5.2, 5.3, 5.4, 5.8_
-  - [ ] 10.3 Ritual and pulse sections
+  - [x] 10.3 Ritual and pulse sections
     - `src/sections/Ritual.tsx` (five cards with icons, verb phrases, Req 3.7 figures, gradient connector ≥1024 px) and `Pulse.tsx` (kicker/h2/lead via `pulseLead`, monitor bezel with the Req 3.12 readout in the header, `HeartMonitor` with grid, glow and sweep, property grid with pass/gap pills, "Honest gaps" callout with the Req 3.14 captions). New files only; do not edit `App.tsx` or `lib.ts`
     - Check: `npm run build` passes
     - _Requirements: 3.7, 3.8, 3.9, 3.10, 3.11, 3.12, 3.13, 3.14, 3.23, 3.24, 5.1, 5.2, 5.3, 5.4_
-  - [ ] 10.4 Try it terminal, proof, Kiro section, footer and page wiring
+  - [x] 10.4 Try it terminal, proof, Kiro section, footer and page wiring
     - Restyle `TryIt.tsx` as the terminal panel (DEAD and ALIVE URL rows, Send in the field row, curl line with Copy, response pane) without changing its behaviour; date inputs stay `type="date"` with `min`/`max`; section `id="try-it"`
     - Rewrite `Proof.tsx` (DEAD card, bolt connector "REVENANT", ALIVE card with glow; all seven Req 3.15 labels), `KiroSection.tsx` (four cards, text only), `Footer.tsx`
     - `App.tsx`: render the Req 3.1 order with the new components and the Req 3.2 failure state
     - Delete every file in `src/sections/` and `src/` that `App.tsx` no longer imports, directly or indirectly (at least `Intro`, `StatusBanner`, `Timeline`, `Gaps`; also `HeartMonitor.tsx` or `Badge.tsx` if they become unused). `npm run build` shows no unused-file leftovers.
     - Check: `npm run build` passes
     - _Requirements: 3.1, 3.2, 3.15, 3.16, 3.17, 3.18, 3.19, 3.23, 3.24, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 5.1, 5.2, 5.8_
-  - [ ] 10.5 Checks and report
+  - [x] 10.5 Checks and report
     - `npm run build` in `web/`; `.venv\Scripts\ruff check .` and `.venv\Scripts\python -m pytest` (default run) both pass and are unchanged
     - Run `.venv\Scripts\uvicorn revenant.api.app:app` and confirm in the browser's network panel: exactly one `/api/graveyard` request, no request to any other origin, and a working Send (default query gives HTTP 200 CSV; `s=ZZZZ` shows the 404 HTML as text)
     - Compare against the reference screenshots at 1280 px and 360 px (no horizontal page scroll at 360 px), and with reduced motion emulated (no fog drift, no dot pulse, no hover lift, ECG drawn in full)
     - Report the built JS, CSS and font (woff2) sizes, and every case where the Design_Reference and a criterion disagreed
     - Commit any fixes as `graveyard: task 10.5 - Checks and report`; if nothing changed, make no commit and say so
     - _Requirements: 3.1, 3.2, 4.5, 5.2, 5.3, 5.4, 5.5, 5.6_
+  - [-] 10.6 Proof and readout wrapping
+    - `web/src/lib.ts`: `callParts` also splits after each "." before the first "(", with a short comment (Req 3.16)
+    - `web/src/sections/Proof.tsx`: below 768 px each row shows its label above its value (one column); at 768 px and up the current two-column grid stays; the `ran_at_utc` value is `whitespace-nowrap` (Req 3.15, 3.16, 5.2)
+    - `web/src/sections/Pulse.tsx`: each " · "-separated readout group in its own `whitespace-nowrap` span, so lines break only at the separators; the text content still equals `beatReadout(beats, summary)` (Req 3.12)
+    - Done when: at 1280 px and 360 px every Proof value is fully visible without scrolling inside its box, the call shows as "ystockquote." / "get_historical_prices('AAPL'," / "'2016-01-04'," / "'2016-01-08')" or fewer lines, and the readout never breaks inside a group
+    - Only these three files and the spec files change; no other visual changes. `npm run build` passes
+    - Commit `graveyard: task 10.6 - Proof and readout wrapping`, staging by name, including the spec files `tasks.md` and `tasks.meta.json`
+    - _Requirements: 3.12, 3.15, 3.16, 5.2_
 
 ## Notes
 
@@ -357,7 +365,8 @@ the design's acceptance procedure and the final checks. Everything is finished o
     { "id": 14, "tasks": ["10.1"] },
     { "id": 15, "tasks": ["10.2", "10.3"] },
     { "id": 16, "tasks": ["10.4"] },
-    { "id": 17, "tasks": ["10.5"] }
+    { "id": 17, "tasks": ["10.5"] },
+    { "id": 18, "tasks": ["10.6"] }
   ]
 }
 ```

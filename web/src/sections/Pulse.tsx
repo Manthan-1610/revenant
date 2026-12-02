@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { BEAT_STEP, ECG_HEIGHT, beatReadout, ecgPath, pulseLead, pulseSummary } from "../lib";
 import type { BeatView, Graveyard } from "../types";
 
@@ -27,20 +28,25 @@ function beatCounts(beats: BeatView[]): { ok: number; other: number; codes: stri
   return { ok, other, codes: [...codes].sort((x, y) => x - y).join(", ") };
 }
 
-// The readout, split into spans so the non-200 count and codes are amber (Req 3.12, 5.1).
-// Its text content equals beatReadout(beats, summary).
+// The readout, one nowrap span per " · "-separated group so lines break only at the separators,
+// with the non-200 count and codes in amber (Req 3.12, 5.1). The separators sit outside the
+// spans; the text content equals beatReadout(beats, summary).
 function Readout({ beats, summary }: { beats: BeatView[]; summary: string }) {
   const { ok, other, codes } = beatCounts(beats);
+  const groups: { text: string; amber: boolean }[] = [
+    { text: `${beats.length} requests`, amber: false },
+    { text: `${ok} × 200`, amber: false },
+    ...(other > 0 ? [{ text: `${other} × ${codes}`, amber: true }] : []),
+    { text: `${summary} pass`, amber: false },
+  ];
   return (
-    <span className="min-w-0 break-words text-ecto">
-      {`${beats.length} requests · ${ok} × 200 · `}
-      {other > 0 && (
-        <>
-          <span className="text-pumpkin">{`${other} × ${codes}`}</span>
-          {" · "}
-        </>
-      )}
-      {`${summary} pass`}
+    <span className="min-w-0 text-ecto">
+      {groups.map((g, i) => (
+        <Fragment key={i}>
+          {i > 0 && " · "}
+          <span className={`whitespace-nowrap${g.amber ? " text-pumpkin" : ""}`}>{g.text}</span>
+        </Fragment>
+      ))}
     </span>
   );
 }

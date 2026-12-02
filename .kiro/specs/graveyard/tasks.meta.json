@@ -302,6 +302,80 @@
         "chatSessionId": "sess_b2ae6d1f-fe49-4f34-8794-503354a259b7",
         "timestamp": 1796179464463
       }
+    ],
+    "10.1 Tokens, fonts, favicon, icons, motion and helpers": [
+      {
+        "executionId": "23f6277b-50b6-498b-a846-f50b1c5d87ea",
+        "chatSessionId": "sess_ca8b0bc4-c982-4392-9b03-a3736d035269",
+        "timestamp": 1796192901195
+      },
+      {
+        "executionId": "23f6277b-50b6-498b-a846-f50b1c5d87ea",
+        "chatSessionId": "sess_ca8b0bc4-c982-4392-9b03-a3736d035269",
+        "timestamp": 1796193096331
+      }
+    ],
+    "10.2 Nav, hero and stats strip": [
+      {
+        "executionId": "23f6277b-50b6-498b-a846-f50b1c5d87ea",
+        "chatSessionId": "sess_ca8b0bc4-c982-4392-9b03-a3736d035269",
+        "timestamp": 1796193105838
+      },
+      {
+        "executionId": "23f6277b-50b6-498b-a846-f50b1c5d87ea",
+        "chatSessionId": "sess_ca8b0bc4-c982-4392-9b03-a3736d035269",
+        "timestamp": 1796193299929
+      }
+    ],
+    "10.3 Ritual and pulse sections": [
+      {
+        "executionId": "23f6277b-50b6-498b-a846-f50b1c5d87ea",
+        "chatSessionId": "sess_ca8b0bc4-c982-4392-9b03-a3736d035269",
+        "timestamp": 1796193106148
+      },
+      {
+        "executionId": "23f6277b-50b6-498b-a846-f50b1c5d87ea",
+        "chatSessionId": "sess_ca8b0bc4-c982-4392-9b03-a3736d035269",
+        "timestamp": 1796193300848
+      }
+    ],
+    "10.4 Try it terminal, proof, Kiro section, footer and page wiring": [
+      {
+        "executionId": "23f6277b-50b6-498b-a846-f50b1c5d87ea",
+        "chatSessionId": "sess_ca8b0bc4-c982-4392-9b03-a3736d035269",
+        "timestamp": 1796193311560
+      },
+      {
+        "executionId": "23f6277b-50b6-498b-a846-f50b1c5d87ea",
+        "chatSessionId": "sess_ca8b0bc4-c982-4392-9b03-a3736d035269",
+        "timestamp": 1796193615011
+      }
+    ],
+    "10.5 Checks and report": [
+      {
+        "executionId": "23f6277b-50b6-498b-a846-f50b1c5d87ea",
+        "chatSessionId": "sess_ca8b0bc4-c982-4392-9b03-a3736d035269",
+        "timestamp": 1796193621716
+      },
+      {
+        "executionId": "23f6277b-50b6-498b-a846-f50b1c5d87ea",
+        "chatSessionId": "sess_ca8b0bc4-c982-4392-9b03-a3736d035269",
+        "timestamp": 1796194226362
+      }
+    ],
+    "10. Kiroween redesign": [
+      {
+        "executionId": "23f6277b-50b6-498b-a846-f50b1c5d87ea",
+        "chatSessionId": "sess_ca8b0bc4-c982-4392-9b03-a3736d035269",
+        "timestamp": 1796194226628
+      }
+    ],
+    "10.6 Proof and readout wrapping": [
+      {
+        "executionId": "d3946c4e-764c-4937-95ef-2b5222e1731e",
+        "chatSessionId": "sess_ca8b0bc4-c982-4392-9b03-a3736d035269",
+        "timestamp": 1796194648745
+      }
     ]
   }
 }

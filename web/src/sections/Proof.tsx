@@ -39,8 +39,9 @@ function show(value: string | number | boolean | null | undefined): string {
   return String(value);
 }
 
-// The call may break only directly after a comma (Req 3.16): each segment is a nowrap span,
-// so it never breaks inside, and a `<wbr />` after each comma is the only break opportunity.
+// The call may break only directly after a comma or a "." before the first "(" (Req 3.16):
+// each segment is a nowrap span, so it never breaks inside, and a `<wbr />` between segments
+// is the only break opportunity.
 // A segment wider than the dd scrolls the dd horizontally, not the page (Req 5.2).
 function CallText({ call }: { call: string }) {
   const parts = callParts(call);
@@ -62,6 +63,8 @@ function Value({ field, log, tone }: { field: Field; log: VictimLogView; tone: T
   if (field === "status" && value !== null) {
     return <span className={`font-semibold ${TONE_TEXT[tone]}`}>{show(value)}</span>;
   }
+  // The timestamp never breaks at its hyphens (Req 3.15); the dd scrolls if ever too narrow.
+  if (field === "ran_at_utc") return <span className="whitespace-nowrap">{show(value)}</span>;
   return <span className="break-words whitespace-pre-wrap">{show(value)}</span>;
 }
 
@@ -82,10 +85,11 @@ function LogCard({ title, log, tone }: { title: string; log: VictimLogView; tone
         {show(log.status)}
       </p>
       <h3 className="mt-3 mb-3.5 font-display text-lg leading-[1.2] font-bold tracking-[.04em]">{title}</h3>
-      <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+      {/* Below 768 px each label sits above its value (one column); from 768 px, two columns. */}
+      <dl className="m-0 grid grid-cols-1 gap-y-0.5 text-sm md:grid-cols-[auto_minmax(0,1fr)] md:gap-x-4 md:gap-y-2">
         {FIELDS.map((field) => (
           <Fragment key={field}>
-            <dt className="text-[13px] text-faint">{LABELS[field]}</dt>
+            <dt className="text-[13px] text-faint max-md:not-first:mt-2">{LABELS[field]}</dt>
             <dd className="m-0 min-w-0 overflow-x-auto font-mono text-[13px]">
               <Value field={field} log={log} tone={tone} />
             </dd>
