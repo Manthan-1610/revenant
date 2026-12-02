@@ -104,7 +104,7 @@ It's the demo moment and priority #1 in `product.md` ("one API resurrected end t
 - [ ] *Cut rule:* if Pulse isn't done tonight, drop the archive-replay property and keep only one mutation fixture
 
 ### Tue Dec 1: Graveyard UI + deploy
-- [ ] Graveyard page served by FastAPI (`revenant/api`): tombstone, evidence count, heart monitor from `pulse.json`, ALIVE badge, a "try it" box
+- [x] Graveyard page served by FastAPI (`revenant/api`): tombstone, evidence count, heart monitor from `pulse.json`, ALIVE badge, a "try it" box *(spec `.kiro/specs/graveyard`, tasks 1–8; task 7 Pulse run against the app: alive; 719 tests. Docker Desktop's WSL engine hung, so the image is first built on Render)*
 - [ ] Deploy one container (it must stay up until Jan 29, 2027), then run `revenant pulse --url <deployed URL>` against it
 - [ ] **Must-have:** a public URL that serves the demo request to a logged-out visitor
 - [ ] *Cut rule:* if React + Vite isn't working by noon, ship one static HTML page instead
