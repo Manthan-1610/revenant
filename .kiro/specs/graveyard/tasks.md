@@ -323,7 +323,7 @@ the design's acceptance procedure and the final checks. Everything is finished o
     - Report the built JS, CSS and font (woff2) sizes, and every case where the Design_Reference and a criterion disagreed
     - Commit any fixes as `graveyard: task 10.5 - Checks and report`; if nothing changed, make no commit and say so
     - _Requirements: 3.1, 3.2, 4.5, 5.2, 5.3, 5.4, 5.5, 5.6_
-  - [-] 10.6 Proof and readout wrapping
+  - [x] 10.6 Proof and readout wrapping
     - `web/src/lib.ts`: `callParts` also splits after each "." before the first "(", with a short comment (Req 3.16)
     - `web/src/sections/Proof.tsx`: below 768 px each row shows its label above its value (one column); at 768 px and up the current two-column grid stays; the `ran_at_utc` value is `whitespace-nowrap` (Req 3.15, 3.16, 5.2)
     - `web/src/sections/Pulse.tsx`: each " · "-separated readout group in its own `whitespace-nowrap` span, so lines break only at the separators; the text content still equals `beatReadout(beats, summary)` (Req 3.12)
