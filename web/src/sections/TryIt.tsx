@@ -87,9 +87,9 @@ export default function TryIt({ doc }: { doc: Graveyard }) {
   }
 
   return (
-    <section id="try-it" className="py-8">
-      <h2 className="text-xl font-semibold">Try it</h2>
-      <p className="mt-2 text-sm text-text/75">
+    <section id="try-it" className="scroll-mt-4">
+      <h2 className="text-2xl font-semibold">Try it</h2>
+      <p className="mt-2 text-text/75">
         Build a request in the old Yahoo URL shape and send it to the revenant on this page's
         own host. Only the scheme and host differ from the dead URL.
       </p>

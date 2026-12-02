@@ -7,7 +7,7 @@ const REPO_URL = "https://github.com/Manthan-1610/revenant";
 
 export default function Footer({ doc }: { doc: Graveyard }) {
   return (
-    <footer className="mt-8 border-t border-text/15 py-6 text-sm">
+    <footer className="border-t border-text/15 py-6 text-sm">
       <p>
         Built with Kiro <span className="font-mono text-text/70">({doc.reanimate.kiro_version})</span>
       </p>

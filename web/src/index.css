@@ -28,26 +28,28 @@
   }
 }
 
-/* Heart monitor reveal (Req 5.3, 5.4): the mask stroke has pathLength 1, so a dash offset of
-   1 hides the trace and 0 shows it all. Without reduced motion it sweeps left to right; with
-   reduced motion there is no animation and the static offset 0 draws the trace complete. */
-@keyframes ecg-draw {
+/* Heart monitor sweep (Req 5.3, 5.4): the clipPath rect around the trace grows from its left
+   edge, scaleX 0 -> 1, once over 4 s and stays full width. Its resting style has no transform,
+   so with reduced motion (no animation, no transform) the rect is full width and the trace is
+   complete and static. */
+@keyframes ecg-sweep {
   from {
-    stroke-dashoffset: 1;
+    transform: scaleX(0);
   }
   to {
-    stroke-dashoffset: 0;
+    transform: scaleX(1);
   }
 }
 
-.ecg-reveal {
-  stroke-dasharray: 1 1;
-  stroke-dashoffset: 0;
-  animation: ecg-draw 6s linear both;
+.ecg-sweep {
+  transform-box: fill-box;
+  transform-origin: left;
+  animation: ecg-sweep 4s linear forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ecg-reveal {
+  .ecg-sweep {
     animation: none;
+    transform: none;
   }
 }
