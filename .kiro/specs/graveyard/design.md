@@ -65,37 +65,49 @@ app = create_app(resolve_root())
   which is why HEAD fell through to the revenant mount. `DistOrRevenant` already serves HEAD for dist files; the revenant gets no HEAD handling.
 
 **`web/`**: Vite + React + TS + Tailwind v4 via `@tailwindcss/vite` (no PostCSS config);
-`npm install --save-exact`, `package-lock.json` committed.
-- `vite.config.ts`: dev `server.proxy` sends `/api` and `/table.csv` to `http://127.0.0.1:8000`.
-  `index.html`: title, meta description, `og:title`, `og:description`, icon link to `/favicon.svg`
-  (`public/favicon.svg`) (Req 5.7).
-- `src/types.ts` mirrors `Graveyard`. `src/App.tsx` fetches once and renders Intro, Hero, StatusBanner, Timeline, HeartMonitor,
-  Gaps, TryIt, Proof, KiroSection, Footer (`src/sections/`); on failure it renders Intro plus the status / network error (Req 3.1, 3.2, 3.3).
-- `src/lib.ts`: `ecgPath(beats, step, height): { line: string; amber: string; width: number }`: `line` is one continuous polyline `d`
-  on a flat baseline with a narrow sharp spike per Beat (up for 200, down for other integers, none for null); `amber` holds only the
-  downward spike segments at identical x/y, so it lies exactly on `line`; `width = beats.length * step` (Req 3.9). `BEAT_STEP = 12`
-  (≥10 px, Req 3.10), so 300 Beats → 3600 px wide. `beatReadout(beats, passSummary)` → "300 requests · 243 × 200 · 57 × 404 · PL1–PL6
-  pass" (Req 3.12); `callParts(call)` → segments split after each comma, rendered as React text with `<wbr />` between them, never
-  innerHTML (Req 3.16); `pulseSummary(properties)` → "PL1–PL6" (Req 3.7); `buildQuery` (Req 4.4, 4.8); `clampDate` (Req 4.2, 4.3).
-- HeartMonitor (Req 3.9–3.12, 5.2–5.4): readout above; `<div class="overflow-x-auto">` holding an SVG `width` px wide; a faint,
-  low-opacity grey SVG `<pattern>` grid behind; green `line` path with a glow (`feGaussianBlur` filter or CSS `drop-shadow`) on it only;
-  amber path over it. Both paths sit in a `<clipPath>` whose `<rect>` animates once with CSS `transform: scaleX(0→1)` (`transform-box:
-  fill-box; transform-origin: left`, ~4 s, `forwards`), so both colours sweep in sync. Under reduced motion, `motion-reduce:` / `@media
-  (prefers-reduced-motion: reduce) { animation: none; transform: none }` leaves the clip rect full width: the trace is complete and static.
-- StatusBanner (Req 3.5, 3.6): dot with `motion-safe:animate-pulse` (static under reduced motion, Req 5.3, 5.4); sentence from
-  `haunt.alive.library`, `haunt.alive.rows`, `tombstone.hosts[0]`; "Try it ↓" is `<a href="#try-it">`, TryIt's section has
-  `id="try-it"`; the non-alive branch shows the Haunt status in amber.
-- Timeline (Req 3.7, 3.8): a fixed `STAGE_VERBS` map holds the five verb phrases; cards stack below `lg`; at `lg:` (1024 px) a
-  5-column row with a thin connector line/arrow between cards (CSS pseudo-element or small inline SVG).
-- Proof (Req 3.15, 3.16): fixed `LABELS` map (Status, Call, Library, Library unmodified, Rows returned, Error, Ran at (UTC)); booleans →
-  "yes"/"no", null → "—"; DEAD status amber, ALIVE green; `call` via `callParts` in a box that scrolls horizontally if one segment is too wide (Req 5.2).
-- KiroSection (Req 3.18): fixed list text plus `reanimate.kiro_version` and `reanimate.build_seconds`; link to the specs folder.
-- TryIt: Live_URL origin is `window.location.origin`; body rendered as `{text}` in
-  `<pre class="max-h-96 overflow-auto whitespace-pre-wrap break-all">`, never
-  `dangerouslySetInnerHTML` (Req 4.5); a network error replaces the previous result (Req 4.6).
-- Type and spacing (Req 5.8): body `text-[15px] md:text-base`, headings `text-2xl`+ (24 px ≥ 1.5 × 16), sections `space-y-8 md:space-y-12` (32 / 48 px).
-- Theme: bg `#0b0d0c`, text `#d6dbd8` (~14:1); green `#39ff88`, also for the banner dot, "ALIVE again" and ALIVE status; amber
-  `#d4a24c`, also for the DEAD status text and the non-alive banner status; system fonts; no external requests (Req 5.1, 5.5, 5.6).
+`npm install --save-exact`, `package-lock.json` committed. Design_Reference: `docs/design/graveyard-redesign.html`; its CSS is
+ported to Tailwind utilities plus a small `src/index.css`.
+- `vite.config.ts`: dev `server.proxy` sends `/api` and `/table.csv` to `http://127.0.0.1:8000`. `index.html`: title, meta
+  description, `og:title`, `og:description`, icon link to `/favicon.svg` (Req 5.7).
+- `index.css` `@theme`: `--color-night #07060c`, `--color-night-2 #0d0a16`, `--color-surface #13101d`, `--color-surface-2 #1a1626`,
+  `--color-text #ece9f5`, `--color-muted #a49fb6`, `--color-faint #8e88a6` (the mock's #6f6a82 is 3.9:1, below Req 5.1),
+  `--color-ghost #a78bfa`, `--color-ecto #4ade80`, `--color-pumpkin #f59e0b`; line tints as rgba; `--font-display "Cinzel"`,
+  `--font-sans "Inter"`, `--font-mono "JetBrains Mono"`, each with system fallbacks. It also holds keyframes `drift`, `pulse-dot`,
+  `sweep`, the card hover lift and `html { scroll-behavior: smooth }`, all wrapped so that `@media (prefers-reduced-motion: reduce)`
+  sets `animation: none`, `transform: none`, `transition: none` and `html { scroll-behavior: auto }` (Req 5.3, 5.4);
+  `section[id] { scroll-margin-top: 76px }` under the 60 px sticky nav (Req 5.10); `:focus-visible { outline: 2px solid
+  var(--color-ghost); outline-offset: 2px }` (Req 5.9).
+- Fonts (Req 5.5, 5.6): exact-pinned `@fontsource/cinzel`, `@fontsource/inter`, `@fontsource/jetbrains-mono`; `src/fonts.ts` imports
+  only `cinzel/latin-{700,900}.css`, `inter/latin-{400,500,600,700,500-italic}.css`, `jetbrains-mono/latin-{400,600}.css`. Vite
+  emits the woff2 files into `dist/assets`, same origin. The mock's Mono 500 maps to 400; Cinzel 500 is not used.
+- `public/favicon.svg` is the nav mark: purple tombstone outline, green cross (Req 5.7). `src/icons.tsx`: inline SVG components
+  copied from the mock (TombMark, Shovel, Scalpel, Bolt, Heartbeat, Ghost, Doc, Clock, Loop, Prompt), all `aria-hidden="true"`
+  and `stroke="currentColor"`; no icon library (Req 3.7, 3.24).
+- `src/types.ts` mirrors `Graveyard`. `src/App.tsx` fetches once and renders, from `src/sections/`, Nav, Hero, StatsStrip, Ritual,
+  Pulse, TryIt, Proof, KiroSection, Footer (Req 3.1); on failure it renders Nav, the hero kicker and h1, and the status / network
+  error (Req 3.2). The old Intro, StatusBanner, Timeline and Gaps components are removed.
+- `src/lib.ts` keeps `ecgPath`, `beatReadout`, `pulseSummary`, `callParts`, `buildQuery`, `clampDate` (behaviour unchanged; `call`
+  stays React text with `<wbr />`, never innerHTML) and adds pure `parseReplay(text): { n: number; t: number } | null` ("replayed N
+  of T", Req 3.21, 3.22), `heroSub(doc)` (Req 3.20) and `pulseLead(beats)` (Req 3.23). `ecgPath` keeps one continuous green `line`
+  (the mock breaks it at 404 beats; Req 3.9 wins) with the amber spikes as a second path on the same x/y; height 150, baseline 82,
+  `BEAT_STEP = 12`, so 300 Beats → 3600 px (Req 3.9, 3.10).
+- `Nav` (Req 3.3). `Hero` (Req 3.4–3.6, 3.20): kicker, h1, sub-copy, CTAs, `StatusCard`, `HostChips`, `TombstoneScene` (stars,
+  moon, ground SVG, fog, tombstone with the mock's noise data-URI and crack SVG); 2 columns ≥900 px. `StatsStrip` (Req 3.21, 3.22):
+  4 columns ≥768 px, else 2×2. `Ritual` (Req 3.7, 3.8, 3.23): 5 columns with the connector ≥1024 px, 2 at 600–1023 px, 1 below.
+- `Pulse` (Req 3.9–3.14, 3.23): monitor bezel + `HeartMonitor` + property grid (2 columns ≥768 px) + `HonestGaps`. `HeartMonitor`
+  puts the SVG in `overflow-x-auto` over a faint rgba `<pattern>` grid, glow on the green path only, both paths in a `<clipPath>`
+  whose rect runs the mock's `sweep` (`scaleX` 0→1, `transform-box: fill-box`, origin left, once, `forwards`); under reduced
+  motion the rect stays full width (Req 3.9–3.11). The readout is split into spans so non-200 counts and codes are amber (Req 3.12).
+- `TryIt` (Req 4.1–4.8): restyled as the terminal panel, behaviour unchanged; date inputs stay `type="date"` with `min`/`max` (the
+  mock's text inputs lose); Live_URL origin is `window.location.origin`; body as `{text}` in `<pre class="max-h-96 overflow-auto
+  whitespace-pre-wrap break-all">`, never `dangerouslySetInnerHTML` (Req 4.5); a network error replaces the previous result (Req 4.6).
+- `Proof` (Req 3.15–3.17, 3.23): three columns ≥768 px (DEAD card, Bolt + "REVENANT", ALIVE card with glow), stacked below with only
+  the bolt `<svg>` rotated 90°; `<dl>` rows keep all seven Req 3.15 labels (the mock merges Library and unmodified, shows "Rows" and
+  drops Status; Req 3.15 wins); `ran_at_utc` shown as stored (the mock reformats it); DEAD/ALIVE tags show the log `status` (Req 3.16).
+- `KiroSection` (Req 3.18): 4 / 2 / 1 columns (≥1024 / 600–1023 / below 600 px). `Footer` (Req 3.19).
+- Layout and type (Req 5.2, 5.8): container max-width 1120 px with 20 px padding; no horizontal page scroll from 360 to 1920 px;
+  body `text-[15px] md:text-base`, `h2` Cinzel `text-[clamp(26px,3.2vw,36px)]`, sections 72 px apart at ≥768 px and 48 px below, as in the mock (`py-12 md:py-[72px]` on the stats strip, `pt-0` on the sections after it) (Req 5.8).
+- Theme: colours per Req 5.1 tokens above; neutral decorative colours from the mock (star white, the moon's lavender-grey gradient, the tombstone's stone greys and engraving colour, the honest-gaps cream text #e8dcc4) are not accents (Req 5.1); no external requests (Req 5.5).
 
 **Deploy** (Req 6.1–6.3). Stage `web` (`node:22-slim`): copy package + lock, `npm ci`, copy `web/`,
 `npm run build`. Runtime (`python:3.12-slim`): `WORKDIR /srv/revenant`, `ENV REVENANT_ROOT=/srv/revenant`,
@@ -154,7 +166,7 @@ d/w/m/empty), the Graveyard_App and the Revenant_Server return equal status, `Co
 
 - `GraveyardError` (root-relative path, Req 2.10) propagates out of `create_app`, so uvicorn fails at
   startup instead of serving a half page. Revenant 404/422 pass through unchanged.
-- Page: a failed `/api/graveyard` keeps the Intro header and replaces all other sections (Req 3.2); a failed Send shows the error, no status (Req 4.6).
+- Page: a failed `/api/graveyard` keeps Nav and the hero kicker and h1 and replaces all other sections (Req 3.2); a failed Send shows the error, no status (Req 4.6).
 - The image holds the raw victim logs (with tracebacks) because `build_graveyard` reads them; they are
   already public in the repo, and the API never serves those fields.
 
