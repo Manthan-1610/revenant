@@ -1,0 +1,16 @@
+.git
+.venv
+**/.venv
+web/node_modules
+web/dist
+# Capture bodies. Docker cleans the trailing slash, so evidence/*/*/ also matches
+# evidence/<slug>/index.json; the next line keeps the index (Requirement 6.2).
+evidence/*/*/
+!evidence/*/index.json
+**/__pycache__
+.hypothesis
+.pytest_cache
+.ruff_cache
+videos
+.kiro
+.claude
