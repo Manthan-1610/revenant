@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { heroSub } from "../lib";
 import type { Graveyard } from "../types";
 
@@ -167,6 +167,36 @@ function TombstoneScene({ doc }: { doc: Graveyard }) {
   );
 }
 
+// Kicker and the page's only h1 (Req 3.20, 3.24). Shared with the loading and failure state (Req 3.2).
+export function HeroHeading() {
+  return (
+    <>
+      <p className="m-0 font-mono text-xs leading-none font-semibold tracking-[0.22em] text-ghost uppercase">
+        Kiroween 2026 · Resurrection
+      </p>
+      <h1 className="mt-4 mb-[18px] font-display text-[clamp(36px,5.4vw,64px)] leading-[1.04] font-black tracking-[0.02em]">
+        A dead API,
+        <br />
+        <span className="text-ecto [text-shadow:0_0_28px_var(--color-ecto-glow)]">back from the grave.</span>
+      </h1>
+    </>
+  );
+}
+
+// Loading and failure state (Req 3.2): the hero kicker and headline on the hero background, then
+// `children` (the loading line or the error message) in place of every other section.
+export function HeroFallback({ children }: { children: ReactNode }) {
+  return (
+    <header id="top" className="relative isolate overflow-hidden pt-[104px] pb-16 min-[900px]:pt-[72px]" style={HERO_BG}>
+      <div aria-hidden="true" className="absolute inset-0" style={STARS} />
+      <div className="relative mx-auto max-w-[1120px] px-5">
+        <HeroHeading />
+        {children}
+      </div>
+    </header>
+  );
+}
+
 // Hero (Req 3.4–3.6, 3.20): stars, moon, kicker, the page's only h1, sub-copy, calls to action,
 // status card, host chips and the tombstone scene with ground and drifting fog.
 export default function Hero({ doc }: { doc: Graveyard }) {
@@ -184,14 +214,7 @@ export default function Hero({ doc }: { doc: Graveyard }) {
       />
       <div className="relative mx-auto grid max-w-[1120px] items-end gap-10 px-5 min-[900px]:grid-cols-[1.1fr_0.9fr]">
         <div className="min-w-0">
-          <p className="m-0 font-mono text-xs leading-none font-semibold tracking-[0.22em] text-ghost uppercase">
-            Kiroween 2026 · Resurrection
-          </p>
-          <h1 className="mt-4 mb-[18px] font-display text-[clamp(36px,5.4vw,64px)] leading-[1.04] font-black tracking-[0.02em]">
-            A dead API,
-            <br />
-            <span className="text-ecto [text-shadow:0_0_28px_var(--color-ecto-glow)]">back from the grave.</span>
-          </h1>
+          <HeroHeading />
           <p className="mt-0 mb-7 max-w-[560px] text-base text-[#cfcade] md:text-[18px]">{heroSub(doc)}</p>
           <div className="mb-7 flex flex-wrap gap-3">
             <a

@@ -1,28 +1,25 @@
-import type { Graveyard } from "../types";
-
-// Footer (Req 3.10): "Built with Kiro" and links to the specs and the repository. Plain
-// anchors only, so the page itself makes no third-party request (Req 5.5).
+// Footer (Req 3.19): the credit line and links to the specs and the repository. Plain anchors
+// only, so the page itself makes no third-party request (Req 5.5).
 const SPECS_URL = "https://github.com/Manthan-1610/revenant/tree/main/.kiro/specs";
 const REPO_URL = "https://github.com/Manthan-1610/revenant";
 
-export default function Footer({ doc }: { doc: Graveyard }) {
+const LINK = "underline underline-offset-2 hover:text-text";
+
+export default function Footer() {
   return (
-    <footer className="border-t border-text/15 py-6 text-sm">
-      <p>
-        Built with Kiro <span className="font-mono text-text/70">({doc.reanimate.kiro_version})</span>
-      </p>
-      <ul className="mt-2 space-y-1 break-all">
-        <li>
-          <a className="underline underline-offset-2 hover:text-text/80" href={SPECS_URL}>
-            The Kiro specs: {SPECS_URL}
+    <footer className="border-t border-line pt-7 pb-10 text-sm text-faint">
+      <div className="mx-auto flex max-w-[1120px] flex-wrap justify-between gap-x-6 gap-y-3 px-5">
+        <span>REVENANT · Built with Kiro for Kiroween 2026</span>
+        <span>
+          <a className={LINK} href={SPECS_URL}>
+            Kiro specs
           </a>
-        </li>
-        <li>
-          <a className="underline underline-offset-2 hover:text-text/80" href={REPO_URL}>
-            Source: {REPO_URL}
+          {" · "}
+          <a className={LINK} href={REPO_URL}>
+            Source on GitHub
           </a>
-        </li>
-      </ul>
+        </span>
+      </div>
     </footer>
   );
 }

@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
 import Footer from "./sections/Footer";
-import Gaps from "./sections/Gaps";
-import HeartMonitor from "./sections/HeartMonitor";
-import Hero from "./sections/Hero";
-import Intro from "./sections/Intro";
+import Hero, { HeroFallback } from "./sections/Hero";
 import KiroSection from "./sections/KiroSection";
+import Nav from "./sections/Nav";
 import Proof from "./sections/Proof";
-import StatusBanner from "./sections/StatusBanner";
-import Timeline from "./sections/Timeline";
+import Pulse from "./sections/Pulse";
+import Ritual from "./sections/Ritual";
+import StatsStrip from "./sections/StatsStrip";
 import TryIt from "./sections/TryIt";
 import type { Graveyard } from "./types";
 
@@ -29,10 +28,8 @@ function loadGraveyard(): Promise<Load> {
   return request;
 }
 
-// Type and spacing (Req 5.8): body 15 px below 768 px and 16 px from it; section headings are
-// `text-2xl` (24 px) or larger; sections are 32 px apart below 768 px and 48 px from it.
-const MAIN = "mx-auto max-w-5xl space-y-8 px-4 py-8 text-[15px] md:space-y-12 md:text-base";
-
+// Section rhythm (Req 5.8): the stats strip has 72 px (48 px below 768 px) above and below, and
+// each later section has the same bottom padding and none on top. Body type is set in index.css.
 export default function App() {
   const [load, setLoad] = useState<Load>({ state: "loading" });
 
@@ -47,34 +44,40 @@ export default function App() {
   }, []);
 
   if (load.state !== "ok") {
-    // Loading or failed: the intro header plus one message in place of every other section
-    // (Req 3.2). The failure message carries the HTTP status or the network error text.
+    // Loading or failed: the nav, the hero kicker and h1, and one message in place of every
+    // other section (Req 3.2). The failure message carries the HTTP status or the network error.
     return (
-      <main className={MAIN}>
-        <Intro />
-        {load.state === "loading" ? (
-          <p className="font-mono text-sm">Exhuming…</p>
-        ) : (
-          <p role="alert" className="font-mono text-sm break-words">
-            Could not load /api/graveyard: {load.message}
-          </p>
-        )}
-      </main>
+      <>
+        <Nav />
+        <HeroFallback>
+          {load.state === "loading" ? (
+            <p className="m-0 font-mono text-sm text-muted">Exhuming…</p>
+          ) : (
+            <p
+              role="alert"
+              className="m-0 max-w-[560px] rounded-xl border border-line-2 bg-night-2 px-4 py-3 font-mono text-sm break-words"
+            >
+              Could not load /api/graveyard: {load.message}
+            </p>
+          )}
+        </HeroFallback>
+      </>
     );
   }
   const { doc } = load;
   return (
-    <main className={MAIN}>
-      <Intro />
+    <>
+      <Nav />
       <Hero doc={doc} />
-      <StatusBanner doc={doc} />
-      <Timeline doc={doc} />
-      <HeartMonitor doc={doc} />
-      <Gaps doc={doc} />
-      <TryIt doc={doc} />
-      <Proof doc={doc} />
-      <KiroSection doc={doc} />
-      <Footer doc={doc} />
-    </main>
+      <main>
+        <StatsStrip doc={doc} />
+        <Ritual doc={doc} />
+        <Pulse doc={doc} />
+        <TryIt doc={doc} />
+        <Proof doc={doc} />
+        <KiroSection doc={doc} />
+      </main>
+      <Footer />
+    </>
   );
 }

@@ -21,11 +21,6 @@
   --color-line-2: rgba(196, 181, 253, 0.22);
   --color-ecto-glow: rgba(74, 222, 128, 0.45);
 
-  /* Legacy names used by the current sections until 10.4 replaces them; same accent values. */
-  --color-bg: #07060c;
-  --color-ecg: #4ade80;
-  --color-amber: #f59e0b;
-
   --font-display: "Cinzel", Georgia, "Times New Roman", serif;
   --font-sans:
     "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -117,8 +112,7 @@
 
   /* The clipPath rect around the trace grows from its left edge once and stays full width.
      Its resting style has no transform, so with motion off the trace is complete and static. */
-  .sweep,
-  .ecg-sweep {
+  .sweep {
     transform-box: fill-box;
     transform-origin: left;
     animation: var(--animate-sweep);
@@ -134,8 +128,7 @@
 
   .fog,
   .dot,
-  .sweep,
-  .ecg-sweep {
+  .sweep {
     animation: none;
     transform: none;
   }
