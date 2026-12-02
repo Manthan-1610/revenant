@@ -61,6 +61,8 @@ one Docker container and must be finished on 2026-12-01.
 9. THE Graveyard_Tests SHALL verify every condition in criterion 5 with `web/dist/` absent.
 10. THE Graveyard_Tests SHALL verify, with `web/dist/` present, that the bodies returned for GET `/../pyproject.toml` and GET `/%2e%2e/pyproject.toml`, each sent as a raw, unnormalized request path, differ from the bytes of `pyproject.toml`.
 11. THE Graveyard_Tests SHALL verify that, with `REVENANT_ROOT` set to a temporary copy of the files named in Requirement 2.1 and of `crypt/yahoo-finance-ichart/`, in which the tombstone `name` has been changed, GET `/api/graveyard` returns the Graveyard_Document that build_graveyard builds from that copy, including the changed `name`.
+12. WHEN a HEAD request for `/` or `/api/graveyard` is received, THE Graveyard_App SHALL respond with the same status code and `Content-Type` as a GET request for that path, and an empty body. HEAD requests for files under `web/dist/` SHALL keep being answered as in criterion 4, and every other HEAD request SHALL reach the Revenant_Server unchanged as in criterion 7 (for `/table.csv` that is whatever the Revenant_Server returns, 405 today); THE Graveyard_App SHALL NOT add HEAD handling to the Revenant_Server.
+13. THE Graveyard_Tests SHALL verify criterion 12 for HEAD `/` with `web/dist/` present and with it absent, for HEAD `/api/graveyard`, and for HEAD on a file in `web/dist/`, and SHALL verify that HEAD `/table.csv?s=AAPL&a=0&b=4&c=2016&d=0&e=8&f=2016&g=d&ignore=.csv` from the Graveyard_App has the same status code, `Content-Type`, `X-Revenant-Donor` and body as from the Revenant_Server's own app.
 
 ### Requirement 2: Graveyard_Document from committed files, with a privacy whitelist
 

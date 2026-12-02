@@ -3,6 +3,7 @@
 `uvicorn revenant.api.app:app` serves:
 - GET `/api/graveyard`: the Graveyard_Document, built once at startup (Req 1.2);
 - GET `/`: `web/dist/index.html`, or a small fallback page when no build exists (Req 1.3, 1.5);
+- HEAD on those two paths: the GET status and headers with an empty body (Req 1.12);
 - any file inside `web/dist/` (Req 1.4);
 - everything else: the unmodified Revenant_Server from `crypt/yahoo-finance-ichart/server.py`,
   loaded from its file path without import machinery and without writing anything (Req 1.6, 1.7).
@@ -17,8 +18,8 @@ import types
 from pathlib import Path
 from urllib.parse import unquote
 
-from fastapi import FastAPI
-from fastapi.responses import Response
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse, Response
 from starlette.responses import FileResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
@@ -109,6 +110,16 @@ class DistOrRevenant:
         await self.revenant(scope, receive, send)
 
 
+def for_method(request: Request, response: Response) -> Response:
+    """`response` for GET; for HEAD, its status and headers with an empty body (Req 1.12).
+
+    The headers keep the GET `Content-Type` and `Content-Length`, as HTTP asks of HEAD.
+    """
+    if request.method != "HEAD":
+        return response
+    return Response(status_code=response.status_code, headers=dict(response.headers))
+
+
 def create_app(root: Path) -> FastAPI:
     """Build the Graveyard_App for Repository_Root `root`.
 
@@ -123,17 +134,18 @@ def create_app(root: Path) -> FastAPI:
 
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
-    @app.get("/api/graveyard", response_model=None)
-    def graveyard() -> dict[str, object]:
-        return document
+    # `@app.get` adds no HEAD route, so HEAD used to fall through to the revenant mount (404).
+    @app.api_route("/api/graveyard", methods=["GET", "HEAD"], response_model=None)
+    def graveyard(request: Request) -> Response:
+        return for_method(request, JSONResponse(document))
 
-    @app.get("/", response_model=None)
-    def index() -> Response:
+    @app.api_route("/", methods=["GET", "HEAD"], response_model=None)
+    def index(request: Request) -> Response:
         try:
             body = index_html.read_bytes()
         except OSError:
-            return Response(content=FALLBACK_HTML, media_type="text/html")
-        return Response(content=body, media_type="text/html")
+            return for_method(request, Response(content=FALLBACK_HTML, media_type="text/html"))
+        return for_method(request, Response(content=body, media_type="text/html"))
 
     app.mount("/", DistOrRevenant(dist, revenant_app))
     return app

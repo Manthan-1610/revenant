@@ -279,6 +279,14 @@ the design's acceptance procedure and the final checks. Everything is finished o
     - Ensure all tests pass, ask the user if questions arise.
     - _Requirements: 1.1, 2.11, 5.7, 6.6_
 
+- [x] 9. HEAD for UI routes
+  - [x] 9.1 Accept HEAD on `/` and `/api/graveyard` and test it
+    - In `revenant/api/app.py`, change the two routes to accept GET and HEAD; for HEAD return the GET response's status and headers with an empty body. No change to the Graveyard_Document, the page, `DistOrRevenant`'s routing or `crypt/*/server.py`
+    - Add Graveyard_Tests in `tests/api/test_app.py`: HEAD `/` with `web/dist/` present (tmp Repository_Root copy with a small dist) and absent; HEAD `/api/graveyard`; HEAD on a `web/dist/` file; HEAD on the demo `/table.csv` equals the Revenant_Server's own response (status, Content-Type, X-Revenant-Donor, body)
+    - Run `.venv\Scripts\ruff check .`, `.venv\Scripts\ruff format --check revenant\api\app.py tests\api\test_app.py`, and `.venv\Scripts\python -m pytest`; `tests/api` stays under 15 s
+    - Commit `graveyard: task 9 - HEAD for UI routes`, staging `revenant/api/app.py`, `tests/api/test_app.py` and the spec files by name
+    - _Requirements: 1.12, 1.13_
+
 ## Notes
 
 - No sub-task is marked optional. Properties 1–3 are cheap and guard safety (path containment, the privacy
@@ -307,7 +315,8 @@ the design's acceptance procedure and the final checks. Everything is finished o
     { "id": 9, "tasks": ["6.1"] },
     { "id": 10, "tasks": ["6.2"] },
     { "id": 11, "tasks": ["7.1"] },
-    { "id": 12, "tasks": ["7.2"] }
+    { "id": 12, "tasks": ["7.2"] },
+    { "id": 13, "tasks": ["9.1"] }
   ]
 }
 ```

@@ -372,3 +372,60 @@ def test_req_1_6_load_revenant_writes_nothing() -> None:
     assert server.read_bytes() == server_before
     pycache_after = _snapshot(pycache) if pycache.is_dir() else {}
     assert pycache_after == pycache_before
+
+
+# Req 1.12, 1.13: HEAD on the UI routes answers like GET with an empty body.
+
+
+def _same_head(head: Response, get: Response) -> None:
+    """Req 1.12: HEAD has the GET status and Content-Type, and no body."""
+    assert head.status_code == get.status_code == 200
+    assert head.headers["content-type"] == get.headers["content-type"]
+    assert head.content == b""
+    assert "x-revenant-donor" not in head.headers
+
+
+@pytest.fixture(scope="module")
+def root_with_dist(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """A Repository_Root copy with a small `web/dist/` (index.html and favicon.svg)."""
+    root = _copy_root(tmp_path_factory.mktemp("graveyard-head") / "root")
+    dist = root / "web" / "dist"
+    dist.mkdir(parents=True)
+    (dist / "index.html").write_text("<!doctype html><title>dist</title>", encoding="utf-8")
+    (dist / "favicon.svg").write_text("<svg xmlns='http://www.w3.org/2000/svg'/>", encoding="utf-8")
+    return root
+
+
+def test_req_1_13_head_index_with_dist(root_with_dist: Path) -> None:
+    client = TestClient(create_app(root_with_dist))
+    get = client.get("/")
+    assert get.content == (root_with_dist / "web" / "dist" / "index.html").read_bytes()
+    _same_head(client.head("/"), get)
+
+
+def test_req_1_13_head_index_without_dist(tmp_path: Path) -> None:
+    root = _copy_root(tmp_path / "root")
+    assert not (root / "web" / "dist").exists()
+    client = TestClient(create_app(root))
+    get = client.get("/")
+    assert "yahoo-finance-ichart" in get.text  # the fallback page
+    _same_head(client.head("/"), get)
+
+
+def test_req_1_13_head_api_graveyard(graveyard_client: TestClient) -> None:
+    _same_head(graveyard_client.head("/api/graveyard"), graveyard_client.get("/api/graveyard"))
+
+
+def test_req_1_13_head_dist_file(root_with_dist: Path) -> None:
+    client = TestClient(create_app(root_with_dist))
+    get = client.get("/favicon.svg")
+    assert get.content == (root_with_dist / "web" / "dist" / "favicon.svg").read_bytes()
+    _same_head(client.head("/favicon.svg"), get)
+
+
+def test_req_1_13_head_table_csv_reaches_revenant(
+    graveyard_client: TestClient, revenant_client: TestClient
+) -> None:
+    via_graveyard = graveyard_client.head(f"/table.csv?{DEMO_QUERY}")
+    via_revenant = revenant_client.head(f"/table.csv?{DEMO_QUERY}")
+    _same_four(via_graveyard, via_revenant)

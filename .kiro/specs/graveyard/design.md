@@ -60,6 +60,9 @@ app = create_app(resolve_root())
   redoc_url=None, openapi_url=None)`; GET `/api/graveyard` returns `doc.model_dump(mode="json")`
   (Req 1.2); GET `/` returns `web/dist/index.html` bytes, else `FALLBACK_HTML` containing
   `yahoo-finance-ichart` and `<a href="/api/graveyard">` (Req 1.3, 1.5); then mount `DistOrRevenant`.
+  Both routes accept GET and HEAD (`app.api_route(..., methods=["GET", "HEAD"])`); for HEAD the handler returns the GET response's
+  status and headers (including Content-Type and Content-Length) with an empty body (Req 1.12). FastAPI's `@app.get` does not add HEAD,
+  which is why HEAD fell through to the revenant mount. `DistOrRevenant` already serves HEAD for dist files; the revenant gets no HEAD handling.
 
 **`web/`**: Vite + React + TS + Tailwind v4 via `@tailwindcss/vite` (no PostCSS config);
 `npm install --save-exact`, `package-lock.json` committed.
