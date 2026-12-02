@@ -1,8 +1,8 @@
 import Badge from "../Badge";
-import { BEAT_STEP, beatReadout, ecgPath, pulseSummary } from "../lib";
+import { BEAT_STEP, ECG_HEIGHT, beatReadout, ecgPath, pulseSummary } from "../lib";
 import type { Graveyard } from "../types";
 
-const HEIGHT = 160;
+const HEIGHT = ECG_HEIGHT;
 const GRID_MINOR = BEAT_STEP;
 const GRID_MAJOR = BEAT_STEP * 5;
 

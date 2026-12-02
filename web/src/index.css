@@ -1,55 +1,148 @@
 @import "tailwindcss";
 
-/* Revenant graveyard theme. Two accents only (Req 5.1): ECG green and muted amber.
-   System fonts only; no external URLs (Req 5.5, 5.6). */
+/* Revenant graveyard theme (Req 5.1). Neutrals plus exactly three accents: ghost purple,
+   ectoplasm green, pumpkin. Fonts are bundled by src/fonts.ts; no external URLs (Req 5.5, 5.6). */
 @theme {
-  --color-bg: #0b0d0c;
-  --color-text: #d6dbd8;
-  --color-ecg: #39ff88;
-  --color-amber: #d4a24c;
+  --color-night: #07060c;
+  --color-night-2: #0d0a16;
+  --color-surface: #13101d;
+  --color-surface-2: #1a1626;
+  --color-text: #ece9f5;
+  --color-muted: #a49fb6;
+  /* The mock's #6f6a82 is 3.9:1 on night; #8e88a6 clears 4.5:1 on every surface (Req 5.1). */
+  --color-faint: #8e88a6;
+  --color-ghost: #a78bfa;
+  --color-ghost-2: #7c3aed;
+  --color-ecto: #4ade80;
+  --color-pumpkin: #f59e0b;
 
+  /* Line and glow tints (decorative, Req 5.1). */
+  --color-line: rgba(196, 181, 253, 0.12);
+  --color-line-2: rgba(196, 181, 253, 0.22);
+  --color-ecto-glow: rgba(74, 222, 128, 0.45);
+
+  /* Legacy names used by the current sections until 10.4 replaces them; same accent values. */
+  --color-bg: #07060c;
+  --color-ecg: #4ade80;
+  --color-amber: #f59e0b;
+
+  --font-display: "Cinzel", Georgia, "Times New Roman", serif;
   --font-sans:
-    system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans",
-    sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+    "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono:
-    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
+    "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
     monospace;
+
+  --animate-drift: drift 18s ease-in-out infinite alternate;
+  --animate-pulse-dot: pulse-dot 1.6s ease-in-out infinite;
+  --animate-sweep: sweep 4s linear forwards;
+
+  @keyframes drift {
+    to {
+      transform: translateX(6%);
+    }
+  }
+
+  @keyframes pulse-dot {
+    50% {
+      opacity: 0.35;
+      transform: scale(0.8);
+    }
+  }
+
+  @keyframes sweep {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
 }
 
 @layer base {
   html {
     color-scheme: dark;
+    scroll-behavior: smooth;
   }
 
+  /* Body 15 px below 768 px, 16 px from 768 px (Req 5.8). */
   body {
-    background-color: var(--color-bg);
+    margin: 0;
+    background-color: var(--color-night);
     color: var(--color-text);
     font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  @media (width >= 768px) {
+    body {
+      font-size: 16px;
+    }
+  }
+
+  /* Anchor targets stay visible under the 60 px sticky nav (Req 5.10). */
+  section[id] {
+    scroll-margin-top: 76px;
+  }
+
+  /* Purple keyboard focus ring on every focusable element (Req 5.9). */
+  :focus-visible {
+    outline: 2px solid var(--color-ghost);
+    outline-offset: 2px;
   }
 }
 
-/* Heart monitor sweep (Req 5.3, 5.4): the clipPath rect around the trace grows from its left
-   edge, scaleX 0 -> 1, once over 4 s and stays full width. Its resting style has no transform,
-   so with reduced motion (no animation, no transform) the rect is full width and the trace is
-   complete and static. */
-@keyframes ecg-sweep {
-  from {
-    transform: scaleX(0);
+/* Motion (Req 5.3). Fog drift, status dot pulse, card hover lift, heart monitor sweep. */
+@layer components {
+  .fog {
+    animation: var(--animate-drift);
   }
-  to {
-    transform: scaleX(1);
+
+  .dot {
+    animation: var(--animate-pulse-dot);
+  }
+
+  .lift {
+    transition:
+      transform 0.2s,
+      border-color 0.2s;
+  }
+
+  .lift:hover {
+    transform: translateY(-2px);
+  }
+
+  /* The clipPath rect around the trace grows from its left edge once and stays full width.
+     Its resting style has no transform, so with motion off the trace is complete and static. */
+  .sweep,
+  .ecg-sweep {
+    transform-box: fill-box;
+    transform-origin: left;
+    animation: var(--animate-sweep);
   }
 }
 
-.ecg-sweep {
-  transform-box: fill-box;
-  transform-origin: left;
-  animation: ecg-sweep 4s linear forwards;
-}
-
+/* Reduced motion (Req 5.4): no animation, no hover movement, instant anchor jumps. Unlayered,
+   so it wins over the component and utility layers. */
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .fog,
+  .dot,
+  .sweep,
   .ecg-sweep {
     animation: none;
+    transform: none;
+  }
+
+  .lift,
+  .lift:hover {
+    transition: none;
     transform: none;
   }
 }

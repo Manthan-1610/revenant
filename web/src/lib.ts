@@ -1,41 +1,89 @@
-import type { BeatView, PropertyView } from "./types";
+import type { BeatView, Graveyard, PropertyView } from "./types";
 
 const fmt = (n: number): string => String(Math.round(n * 100) / 100);
 
 /** Horizontal distance in px between consecutive Beats on the heart monitor (Req 3.10: at least 10). */
 export const BEAT_STEP = 12;
+/** Heart monitor SVG height and baseline y, as in the Design_Reference. */
+export const ECG_HEIGHT = 150;
+export const ECG_BASELINE = 82;
+/** Distance of the upward peak from the top edge and of the downward peak from the bottom edge. */
+const ECG_TOP = 14;
+const ECG_BOTTOM = 12;
 
 /**
- * SVG path data for the heart monitor (Req 3.9, 3.10). `line` is one continuous path along a
- * flat baseline at `height / 2`; each Beat, in Beat order, owns a `step`-wide slot holding a
- * narrow sharp spike in its middle: upward for status 200, downward for any other integer
- * status, none (baseline only) for null. `amber` repeats only the downward spikes, with the
- * same coordinates, so it lies exactly on `line`. `width` is `beats.length * step`.
+ * SVG path data for the heart monitor (Req 3.9, 3.10), in the Design_Reference's ECG shape.
+ * `line` is one continuous path along a flat baseline at `baseline`; each Beat, in Beat order,
+ * owns a `step`-wide slot holding one narrow sharp spike: upward (a small dip, then a peak
+ * `ECG_TOP` px from the top) for status 200, downward (a small blip, then a trough `ECG_BOTTOM`
+ * px from the bottom) for any other integer status, none (baseline only) for null. Unlike the
+ * mock, the green line is never broken at non-200 Beats; `amber` repeats only the downward
+ * spikes with the same coordinates, so it lies exactly on `line`. `width` is
+ * `beats.length * step`.
  */
 export function ecgPath(
   beats: BeatView[],
-  step: number,
-  height: number,
+  step: number = BEAT_STEP,
+  height: number = ECG_HEIGHT,
+  baseline: number = ECG_BASELINE,
 ): { line: string; amber: string; width: number } {
   const width = beats.length * step;
   if (beats.length === 0) return { line: "", amber: "", width };
-  const mid = fmt(height / 2);
-  const amp = height * 0.4;
-  const line: string[] = [`M0 ${mid}`];
+  const base = fmt(baseline);
+  const line: string[] = [`M0 ${base}`];
   const amber: string[] = [];
   beats.forEach((beat, i) => {
     if (beat.status_code === null) return;
-    const x0 = i * step;
-    const up = beat.status_code === 200;
-    const a = fmt(x0 + step * 0.3);
-    const p = fmt(x0 + step * 0.5);
-    const b = fmt(x0 + step * 0.7);
-    const peak = fmt(height / 2 + (up ? -amp : amp));
-    line.push(`L${a} ${mid}L${p} ${peak}L${b} ${mid}`);
-    if (!up) amber.push(`M${a} ${mid}L${p} ${peak}L${b} ${mid}`);
+    const x = (f: number): string => fmt(i * step + step * f);
+    if (beat.status_code === 200) {
+      line.push(
+        `L${x(0.25)} ${base}L${x(0.375)} ${fmt(baseline + 6)}L${x(0.5)} ${fmt(ECG_TOP)}` +
+          `L${x(0.625)} ${fmt(baseline + 12)}L${x(0.75)} ${base}`,
+      );
+    } else {
+      const spike =
+        `${x(0.25)} ${base}L${x(5 / 12)} ${fmt(baseline - 8)}` +
+        `L${x(6.5 / 12)} ${fmt(height - ECG_BOTTOM)}L${x(8 / 12)} ${base}`;
+      line.push(`L${spike}`);
+      amber.push(`M${spike}`);
+    }
   });
-  line.push(`L${fmt(width)} ${mid}`);
+  line.push(`L${fmt(width)} ${base}`);
   return { line: line.join(""), amber: amber.join(""), width };
+}
+
+/** Distinct non-200 integer status codes of the Beats, ascending. */
+function otherCodes(beats: BeatView[]): number[] {
+  const codes = new Set<number>();
+  for (const beat of beats) {
+    if (beat.status_code !== null && beat.status_code !== 200) codes.add(beat.status_code);
+  }
+  return [...codes].sort((x, y) => x - y);
+}
+
+/** Parse the PL6 replay text "replayed N of T" (Req 3.21); null when it has another form (Req 3.22). */
+export function parseReplay(text: string): { n: number; t: number } | null {
+  const m = /^replayed (\d+) of (\d+)$/.exec(text);
+  return m ? { n: Number(m[1]), t: Number(m[2]) } : null;
+}
+
+/** The hero sub-copy (Req 3.20); ", unmodified" only when the Alive_Log library is unmodified. */
+export function heroSub(doc: Graveyard): string {
+  const unmodified = doc.haunt.alive.library_unmodified === true ? ", unmodified" : "";
+  return (
+    `Revenant dug up ${doc.exhume.captures} Wayback Machine captures of Yahoo Finance's CSV API, ` +
+    `killed in ${doc.tombstone.died.slice(0, 4)}, rebuilt it with Kiro, and proved it with ` +
+    `property-based tests. A 2013 client works again${unmodified}.`
+  );
+}
+
+/** The pulse section lead line (Req 3.23). */
+export function pulseLead(beats: BeatView[]): string {
+  const codes = otherCodes(beats);
+  const head =
+    `${beats.length} requests from Hypothesis, judged against an oracle built from the archive. ` +
+    `Green spikes are 200s`;
+  return codes.length === 0 ? `${head}.` : `${head}; orange ones are the honest ${codes.join(", ")}s.`;
 }
 
 /**
