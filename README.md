@@ -6,7 +6,7 @@ Yahoo Finance's CSV API (`table.csv` on `ichart.yahoo.com`) died in 2017, and ev
 died with it. Revenant dug up 160 of its archived responses, rebuilt it with Kiro, and proved the
 rebuild with property-based tests. A 2013 client library now works again, unmodified.
 
-[Live demo](https://revenant-bkvo.onrender.com) · Demo video: link added at submission · [Kiro specs](.kiro/specs/)
+[Live demo](https://revenant-bkvo.onrender.com) · [Demo video](https://youtu.be/JFGJ5MzUsWM) · [Kiro specs](.kiro/specs/)
 
 ![The Revenant graveyard page, live](docs/img/graveyard-live.png)
 
